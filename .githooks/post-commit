@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Records real hours on the project card closed by this commit.
+# Commit body convention:
+#   Closes #N
+#   Time-spent: 2.5h
+# Never blocks or fails the commit: if offline, it only warns.
+msg=$(git log -1 --format=%B)
+cards=$(grep -oiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+' <<<"$msg" | grep -oE '[0-9]+' | sort -u)
+hours=$(grep -oiE '^time-spent: *[0-9]+([.,][0-9]+)? *h?' <<<"$msg" | grep -oE '[0-9]+([.,][0-9]+)?' | tr , . | head -1)
+
+[ -z "$cards" ] && exit 0
+count=$(wc -l <<<"$cards")
+if [ "$count" -gt 1 ]; then
+  echo "board: this commit closes $count cards; record hours by hand: scripts/board actual N H" >&2
+  exit 0
+fi
+if [ -z "$hours" ]; then
+  echo "board: closes #$cards but has no 'Time-spent: Xh' line; record it: scripts/board actual $cards H" >&2
+  exit 0
+fi
+root=$(git rev-parse --show-toplevel)
+timeout 20 "$root/scripts/board" actual "$cards" "$hours" \
+  || echo "board: could not update card #$cards (offline?); run later: scripts/board actual $cards $hours" >&2
+exit 0

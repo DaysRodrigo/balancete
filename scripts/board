@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# Project board helper for the "Balancete MVP" GitHub Project.
+#   scripts/board start N        move card #N to "In Progress"
+#   scripts/board actual N H     record H real hours on card #N (used by the post-commit hook)
+#   scripts/board status         sync closed issues to Done, show board, pace and forecast
+# Needs: gh CLI logged in with the "project" scope.
+set -euo pipefail
+
+OWNER="${BOARD_OWNER:-DaysRodrigo}"
+PROJECT_NUMBER="${BOARD_PROJECT:-1}"
+HOURS_PER_DAY="${BOARD_HOURS_PER_DAY:-5}"
+
+die() { echo "board: $*" >&2; exit 1; }
+command -v gh >/dev/null || die "gh CLI not found"
+
+project_meta() { # prints: projectId statusFieldId estimateId actualId dayId, then option lines name<TAB>id
+  gh api graphql -f owner="$OWNER" -F n="$PROJECT_NUMBER" -f query='
+    query($owner:String!,$n:Int!){ user(login:$owner){ projectV2(number:$n){ id
+      fields(first:30){ nodes{
+        ... on ProjectV2Field{ id name }
+        ... on ProjectV2SingleSelectField{ id name options{ id name } } } } } } }' \
+    --jq '.data.user.projectV2 as $p
+      | ($p.fields.nodes | map({(.name): .}) | add) as $f
+      | "\($p.id) \($f["Status"].id) \($f["Estimate (h)"].id) \($f["Actual (h)"].id) \($f["Day"].id)",
+        ($f["Status"].options[] | "\(.name)\t\(.id)")'
+}
+
+load_meta() {
+  local meta; meta=$(project_meta) || die "could not read project (offline?)"
+  read -r PID STATUS_F EST_F ACT_F DAY_F <<<"$(head -1 <<<"$meta")"
+  OPTIONS=$(tail -n +2 <<<"$meta")
+}
+
+option_id() { awk -F'\t' -v n="$1" '$1==n{print $2}' <<<"$OPTIONS"; }
+
+items() { # number<TAB>state<TAB>status<TAB>estimate<TAB>actual<TAB>day<TAB>itemId<TAB>title
+  gh api graphql -f id="$PID" -f query='
+    query($id:ID!){ node(id:$id){ ... on ProjectV2{ items(first:100){ nodes{ id
+      content{ ... on Issue{ number title state } }
+      fieldValues(first:20){ nodes{
+        ... on ProjectV2ItemFieldNumberValue{ number field{ ... on ProjectV2Field{ name } } }
+        ... on ProjectV2ItemFieldSingleSelectValue{ name field{ ... on ProjectV2SingleSelectField{ name } } } } } } } } } }' \
+    --jq '.data.node.items.nodes[] | select(.content.number != null)
+      | (.fieldValues.nodes | map(select(.field.name != null) | {(.field.name): (.number // .name)}) | add // {}) as $v
+      | [.content.number, .content.state, ($v["Status"] // "Backlog"), ($v["Estimate (h)"] // 0),
+         ($v["Actual (h)"] // ""), ($v["Day"] // ""), .id, .content.title] | @tsv' | sort -n
+}
+
+item_for() { awk -F'\t' -v n="$1" '$1==n{print $7}' <<<"$ITEMS"; }
+
+set_status() {
+  local oid; oid=$(option_id "$2"); [ -n "$oid" ] || die "status '$2' not found"
+  gh project item-edit --project-id "$PID" --id "$1" --field-id "$STATUS_F" --single-select-option-id "$oid" >/dev/null
+}
+
+cmd_start() {
+  [[ "${1:-}" =~ ^[0-9]+$ ]] || die "usage: board start N"
+  load_meta; ITEMS=$(items)
+  local it; it=$(item_for "$1"); [ -n "$it" ] || die "card #$1 not in the project"
+  set_status "$it" "In Progress"
+  echo "#$1 -> In Progress: $(awk -F'\t' -v n="$1" '$1==n{print $8}' <<<"$ITEMS")"
+}
+
+cmd_actual() {
+  [[ "${1:-}" =~ ^[0-9]+$ && "${2:-}" =~ ^[0-9]+([.][0-9]+)?$ ]] || die "usage: board actual N HOURS"
+  load_meta; ITEMS=$(items)
+  local it; it=$(item_for "$1"); [ -n "$it" ] || die "card #$1 not in the project"
+  gh project item-edit --project-id "$PID" --id "$it" --field-id "$ACT_F" --number "$2" >/dev/null
+  echo "#$1 actual = ${2}h"
+}
+
+cmd_status() {
+  load_meta; ITEMS=$(items)
+  [ -n "$ITEMS" ] || die "project has no items yet (GitHub may still be indexing, try again in a minute)"
+  # closed issues not in Done -> Done (does not depend on the built-in project workflow)
+  local synced=0
+  while IFS=$'\t' read -r num state status _ _ _ id _; do
+    if [ "$state" = CLOSED ] && [ "$status" != Done ]; then set_status "$id" Done; synced=1; fi
+  done <<<"$ITEMS"
+  [ "$synced" = 1 ] && ITEMS=$(items)
+
+  for col in "In Progress" "Today" "Backlog" "Done"; do
+    local rows; rows=$(awk -F'\t' -v c="$col" '$3==c' <<<"$ITEMS")
+    [ -n "$rows" ] || continue
+    echo "== $col"
+    awk -F'\t' '{a=($5=="")?"":" real "$5"h"; printf "  #%-3s d%-2s %4sh%-10s %s\n",$1,$6,$4,a,$8}' <<<"$rows"
+  done
+
+  local out d
+  out=$(awk -F'\t' -v hpd="$HOURS_PER_DAY" '
+    $3=="Done" && $5!="" { de+=$4; da+=$5; dn++ }
+    $3=="Done"           { done++ }
+    $3!="Done"           { rem+=$4; left++ }
+    END {
+      pace = (de>0) ? da/de : 1
+      real = rem*pace; days = real/hpd; d = (days==int(days)) ? days : int(days)+1
+      printf "\nCards: %d done, %d left\n", done, left
+      if (dn>0) printf "Pace: %.2fx the estimate (%d card(s) with real hours)\n", pace, dn
+      else      printf "Pace: no real hours yet, assuming 1.00x\n"
+      printf "Remaining: %.1fh estimated -> %.1fh at this pace -> %d working day(s) at %sh/day\n", rem, real, d, hpd
+      printf "DAYS=%d\n", d
+    }' <<<"$ITEMS")
+  d=$(sed -n 's/^DAYS=//p' <<<"$out")
+  grep -v '^DAYS=' <<<"$out"
+  echo "Forecast MVP: $(date -d "+$d days" +%Y-%m-%d) (every day counted as a working day)"
+}
+
+case "${1:-status}" in
+  start)  shift; cmd_start "$@" ;;
+  actual) shift; cmd_actual "$@" ;;
+  status) cmd_status ;;
+  *) die "usage: board [status|start N|actual N HOURS]" ;;
+esac
