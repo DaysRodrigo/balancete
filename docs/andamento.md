@@ -1,8 +1,9 @@
 ## Onde paramos
-- Card #1 pronto: Docker Compose (app, pgvector, redis, ollama 0.40.19), Laravel 12 e Pest. Smoke: `bash tests/smoke/01-stack.sh`.
-- Card #2 pronto, falta commit: modelos baixados no Ollama (`qwen2.5:3b`, `qwen2.5:7b`, `nomic-embed-text`). Smoke: `bash tests/smoke/02-ollama-speed.sh` (uns 5 min).
-- Medido em CPU (WSL, 8 CPUs, sem GPU), 10 transações falsas: 3B por transação 4,5s/tx e 100% de acerto; 3B em lote 3,7s/tx e 70%; 7B 8,4s/tx (90%) e 8,9s/tx em lote (90%); embedding 0,015s/texto, 768 dimensões.
-- Escolhido: `qwen2.5:3b`, uma chamada por transação (`OLLAMA_CHAT_MODEL` e `OLLAMA_EMBED_MODEL` no `.env.example`). Eval de 50 tx em cerca de 4 min; 200 tx sem regra em cerca de 15 min na fila.
+- Cards #1 e #2 prontos: stack Docker (Laravel 12, Pest, pgvector, redis, ollama) e modelo `qwen2.5:3b` escolhido (uma chamada por transação).
+- Card #3 pronto, falta commit: migrations das 7 tabelas da seção 5 (`imports`, `transactions`, `categories`, `category_rules`, `bills`, `reconciliations`, `llm_calls`), com CHECK no banco para `direction`, `category_source`, `confidence` (0 a 1), tipo de categoria e método de conciliação.
+- `fingerprint` único, `amount_cents` em bigint, `embedding vector(768)` via `pgvector/pgvector` 0.2.2 (cast `Vector`).
+- Models só `Category` e `Transaction`. `CategorySeeder` idempotente: 11 categorias de sistema (2 receitas, 9 despesas). `migrate:fresh --seed` roda limpo; 16 testes verdes.
+- `llm_calls` guarda só `prompt_hash`, nunca o prompt.
 
 ## Próximo passo
-- `scripts/board start 3`: migrations do modelo de dados (seção 5 do briefing) e seeder das categorias.
+- `scripts/board start 4`: gerador de dataset falso rotulado, 200 transações (150 histórico, 50 teste), incluindo uma com prompt injection na descrição.
