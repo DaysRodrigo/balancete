@@ -15,6 +15,9 @@ class CategoryRule extends Model
 {
     public const MIN_PATTERN_LENGTH = 3;
 
+    /** Identical user labels (same normalized description and category) before a rule is suggested. */
+    public const SUGGEST_AFTER = 3;
+
     protected $fillable = ['pattern', 'category_id'];
 
     /**
@@ -28,6 +31,22 @@ class CategoryRule extends Model
             ->orderByRaw('length(pattern) desc')
             ->orderBy('id')
             ->first();
+    }
+
+    /** True once the user labeled this description with this category enough times and no rule covers it yet. */
+    public static function shouldSuggestFor(Transaction $transaction): bool
+    {
+        if ($transaction->category_source !== 'user' || $transaction->category_id === null) {
+            return false;
+        }
+
+        $labels = Transaction::query()
+            ->where('category_source', 'user')
+            ->where('category_id', $transaction->category_id)
+            ->where('description_normalized', $transaction->description_normalized)
+            ->count();
+
+        return $labels >= self::SUGGEST_AFTER && static::matching($transaction->description_normalized) === null;
     }
 
     protected function pattern(): Attribute

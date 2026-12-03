@@ -54,6 +54,17 @@ class Transaction extends Model
                 ->where('confidence', '<', config('balancete.review_threshold'))));
     }
 
+    /** A user label: the strongest signal, it leaves the review queue and becomes an example for the LLM. */
+    public function labelByUser(int $categoryId, string $reason): void
+    {
+        $this->update([
+            'category_id' => $categoryId,
+            'category_source' => 'user',
+            'confidence' => 1,
+            'reason' => $reason,
+        ]);
+    }
+
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

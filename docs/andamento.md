@@ -1,12 +1,13 @@
 ## Onde paramos
-- Cards #1 a #9 commitados. Card #10 pronto, falta commit.
-- `CategorizeTransaction`: regra primeiro; sem regra, embedding, até 5 vizinhos `user`/`rule` da mesma `direction` e LLM só com categorias do tipo da `direction`. Resposta inválida: 1 nova tentativa, depois fica sem categoria e vai para "Revisar" (`Transaction::needsReview()`, limite 0,7 em `config/balancete.php`).
-- Log: `LlmCall::record()` é chamado no `finally` de `PrismCategorizer` e `PrismEmbedder`, então toda chamada (sucesso ou falha) vira uma linha em `llm_calls`.
-- Guarda provedor, modelo, finalidade (`categorize`/`embed`), tokens do `usage` do Prism, latência (hrtime), sucesso e `prompt_hash` (sha256 do texto já mascarado; no categorize, system + prompt).
-- `error` só tem a classe da exceção e o status HTTP, nunca a mensagem. Falha ao gravar o log vira `Log::warning` só com a classe e não quebra a chamada (insert em savepoint, para não abortar a transação do chamador).
-- 244 testes verdes. Smoke 09 passa e agora confere `llm_calls` (160 embed, 10 categorize, hash de 64, nenhuma descrição em coluna alguma).
-- Regra para o card #11: o Filament nunca renderiza `reason` nem descrição como HTML.
+- Cards #1 a #10 commitados. Card #11 pronto, falta commit.
+- Filament 5.12.4 em `/admin`, pt-BR (`APP_LOCALE=pt_BR`). Login só com usuário criado por `php artisan make:filament-user`; nenhum usuário nem senha no repo.
+- Importações: lista com contadores e envio de CSV que chama `ImportStatement` (mesmas mensagens de erro no formulário). Sem editar nem apagar.
+- Transações: abas Revisar (`needsReview()`) e Todas, valor formatado de centavos com inteiros, filtros por categoria e origem.
+- Confirmar e Corrigir (qualquer categoria) chamam `Transaction::labelByUser()`: origem `user`, confiança 1, e a transação vira exemplo para o LLM.
+- `CategoryRule::shouldSuggestFor()`: 3 rótulos `user` com a mesma descrição normalizada e categoria, sem regra que cubra, mostram "Criar regra?" com botão que abre o formulário de regra já preenchido.
+- Descrição e motivo sempre como texto escapado (teste com `<script>`).
+- 272 testes verdes. Smoke `tests/smoke/11-filament.sh` passa; a parte visual fica com o usuário (passos no fim do script).
 
 ## Próximo passo
-- Commit do card #10 (com o ok do usuário).
-- Depois, `scripts/board start 11`: fila "Revisar" + correção no Filament + sugestão de regra na 3ª correção igual.
+- Commit do card #11 (com o ok do usuário) e revisão visual pelos passos do smoke.
+- Dia 3: `scripts/board start 12`, as 4 ferramentas de consulta como classes, com parâmetros validados.
