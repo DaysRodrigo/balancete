@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use SplFileObject;
@@ -29,6 +30,8 @@ use Throwable;
  * stored as data. Rows with control characters are rejected. Values starting
  * with "=", "+", "-" or "@" are kept as-is; any future spreadsheet export must
  * escape them. Errors never carry row content (it may hold personal data).
+ *
+ * After the commit, the new transactions go to CategorizeBatch in chunks.
  */
 class ParseImport implements ShouldQueue
 {
@@ -85,6 +88,26 @@ class ParseImport implements ShouldQueue
             // No "previous": driver messages can quote row values.
             throw new RuntimeException("Import #{$this->import->id} failed at row {$counts['rows_read']}");
         }
+
+        try {
+            $this->dispatchCategorization();
+        } catch (Throwable $e) {
+            // The rows are committed and the import is done; what was not dispatched shows up as uncategorized.
+            Log::error('Categorization dispatch failed', ['import_id' => $this->import->id, 'exception' => $e::class]);
+        }
+    }
+
+    /**
+     * After the commit, so the workers can see the rows. Duplicates were ignored
+     * and still belong to the earlier import, so this import's rows are the new ones.
+     */
+    private function dispatchCategorization(): void
+    {
+        Transaction::where('import_id', $this->import->id)
+            ->orderBy('id')
+            ->pluck('id')
+            ->chunk(CategorizeBatch::SIZE)
+            ->each(fn ($ids) => CategorizeBatch::dispatch($ids->values()->all()));
     }
 
     public function failed(?Throwable $exception): void

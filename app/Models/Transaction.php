@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
+use Pgvector\Laravel\HasNeighbors;
 use Pgvector\Laravel\Vector;
 
 class Transaction extends Model
 {
+    use HasNeighbors;
+
     protected $fillable = [
         'import_id',
         'occurred_on',
@@ -38,6 +42,16 @@ class Transaction extends Model
     public static function normalizeDescription(string $text): string
     {
         return Str::of($text)->ascii()->lower()->squish()->value();
+    }
+
+    /** The "Revisar" queue: no category, or an LLM guess below the configured confidence. */
+    public function scopeNeedsReview(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q
+            ->whereNull('category_id')
+            ->orWhere(fn (Builder $q) => $q
+                ->where('category_source', 'llm')
+                ->where('confidence', '<', config('balancete.review_threshold'))));
     }
 
     public function category(): BelongsTo

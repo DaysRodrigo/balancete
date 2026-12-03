@@ -3,6 +3,7 @@
 use App\Ai\Categorization;
 use App\Ai\Categorizer;
 use App\Ai\Embedder;
+use App\Ai\InvalidAiResponse;
 use Tests\Fakes\FakeCategorizer;
 use Tests\Fakes\FakeEmbedder;
 
@@ -47,3 +48,7 @@ it('swaps the container bindings with the fake helpers', function () {
     expect(app(Embedder::class))->toBe($embedder)
         ->and(app(Categorizer::class))->toBe($categorizer);
 });
+
+it('throws a programmed exception from the fake categorizer', function () {
+    (new FakeCategorizer([new InvalidAiResponse('no JSON')]))->categorize('X', ['Energia']);
+})->throws(InvalidAiResponse::class, 'no JSON');

@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ImportStatement;
+use App\Jobs\CategorizeBatch;
 use App\Jobs\ParseImport;
 use App\Models\Import;
 use Illuminate\Support\Facades\Queue;
@@ -20,6 +21,7 @@ function rejectedMessage(callable $callback): string
 
 beforeEach(function () {
     Storage::fake('local');
+    Queue::fake([CategorizeBatch::class]);
 });
 
 it('creates a pending import, stores the file under a generated name and dispatches ParseImport', function () {
@@ -113,4 +115,25 @@ it('fails the artisan command with the validation message for an invalid file', 
         ->assertFailed();
 
     expect(Import::count())->toBe(0);
+});
+
+it('rejects a file with more than 5000 data rows, without creating an import', function () {
+    Queue::fake();
+    $rows = str_repeat("01/07/2026;UBER *TRIP;-26,11\n", ImportStatement::MAX_ROWS + 1);
+
+    $message = rejectedMessage(fn () => app(ImportStatement::class)->handle(tempCsv(STATEMENT_HEADER.$rows), 'Banco Falso 0001'));
+
+    expect(ImportStatement::MAX_ROWS)->toBe(5000)
+        ->and($message)->toContain('5000')
+        ->and(Import::count())->toBe(0);
+    Queue::assertNothingPushed();
+});
+
+it('accepts exactly 5000 data rows, not counting blank lines', function () {
+    Queue::fake();
+    $rows = str_repeat("01/07/2026;UBER *TRIP;-26,11\n\n", ImportStatement::MAX_ROWS);
+
+    app(ImportStatement::class)->handle(tempCsv(STATEMENT_HEADER.$rows), 'Banco Falso 0001');
+
+    Queue::assertPushed(ParseImport::class);
 });

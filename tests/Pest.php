@@ -28,7 +28,7 @@ function fakeEmbedder(): FakeEmbedder
     return app()->instance(Embedder::class, new FakeEmbedder);
 }
 
-/** @param  list<Categorization>  $responses */
+/** @param  list<Categorization|Throwable>  $responses */
 function fakeCategorizer(array $responses = []): FakeCategorizer
 {
     return app()->instance(Categorizer::class, new FakeCategorizer($responses));

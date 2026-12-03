@@ -18,6 +18,9 @@ class PrismCategorizer implements Categorizer
         Answer only with the JSON schema: one category from the allowed list, a confidence between 0 and 1, and a short reason.
         TXT;
 
+    /** Enough for the JSON answer; a model talked into rambling gets cut off. */
+    private const MAX_TOKENS = 150;
+
     public function __construct(private SensitiveDataMasker $masker) {}
 
     public function categorize(string $description, array $categories, array $examples = []): Categorization
@@ -36,7 +39,8 @@ class PrismCategorizer implements Categorizer
         try {
             $data = Prism::structured()
                 ->using(Provider::Ollama, config('services.ollama.chat_model'), ['url' => config('services.ollama.url')])
-                ->withClientOptions(['timeout' => config('services.ollama.timeout')])
+                ->withClientOptions(['timeout' => config('services.ollama.categorize_timeout')])
+                ->withMaxTokens(self::MAX_TOKENS)
                 ->usingTemperature(0)
                 ->withSchema($schema)
                 ->withSystemPrompt(self::SYSTEM_PROMPT)

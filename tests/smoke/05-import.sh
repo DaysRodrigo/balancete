@@ -30,8 +30,10 @@ import_file() {
         | sed -n 's/.*Import #\([0-9]*\) queued.*/\1/p'
 }
 
+# Only the import queue here: the CategorizeBatch jobs it dispatches (queue "llm") would make
+# 150 LLM calls. They are drained after the cleanup, when their ids no longer exist (no-ops).
 run_worker() {
-    docker compose exec -T app php artisan queue:work redis --stop-when-empty --tries=1 >/dev/null 2>&1
+    docker compose exec -T app php artisan queue:work redis --queue=default --stop-when-empty --tries=1 >/dev/null 2>&1
 }
 
 import_row() {
@@ -84,6 +86,7 @@ if [ -n "$ids" ]; then
         docker compose exec -T app rm -f "storage/app/private/imports/${id}.csv"
     done
 fi
+docker compose exec -T app php artisan queue:work redis --queue=default,llm --stop-when-empty --tries=1 >/dev/null 2>&1
 check "cleanup left no rows for this account" "$(sql "select count(*) from imports where account = '$account'")" "0"
 
 echo

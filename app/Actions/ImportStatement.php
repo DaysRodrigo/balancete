@@ -20,6 +20,9 @@ class ImportStatement
 
     public const MAX_ACCOUNT_LENGTH = 100;
 
+    /** Each row costs an embedding and an LLM call: bounds the work one upload can queue. */
+    public const MAX_ROWS = 5000;
+
     public const REQUIRED_COLUMNS = ['data', 'descricao', 'valor'];
 
     private const SNIFF_BYTES = 8192;
@@ -90,6 +93,25 @@ class ImportStatement
         if (array_slice($columns, 0, 3) !== self::REQUIRED_COLUMNS) {
             $this->reject('file', 'O cabeçalho precisa começar com data;descricao;valor.');
         }
+
+        if ($this->countDataRows($path) > self::MAX_ROWS) {
+            $this->reject('file', 'O arquivo pode ter no máximo '.self::MAX_ROWS.' linhas.');
+        }
+    }
+
+    /** Non-blank lines after the header, read as a stream (the file is at most 5 MB). */
+    private function countDataRows(string $path): int
+    {
+        $handle = fopen($path, 'r');
+        $count = -1;
+        while (($line = fgets($handle)) !== false) {
+            if (trim($line) !== '') {
+                $count++;
+            }
+        }
+        fclose($handle);
+
+        return max($count, 0);
     }
 
     private function reject(string $field, string $message): never

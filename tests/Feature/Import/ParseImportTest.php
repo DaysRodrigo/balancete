@@ -1,10 +1,14 @@
 <?php
 
 use App\Actions\ImportStatement;
+use App\Jobs\CategorizeBatch;
 use App\Jobs\ParseImport;
 use App\Models\Import;
 use App\Models\Transaction;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 // The test queue connection is "sync": ImportStatement runs ParseImport right away.
@@ -15,6 +19,8 @@ function importCsv(string $rows, string $account = 'Banco Falso 0001', string $h
 
 beforeEach(function () {
     Storage::fake('local');
+    // ParseImport still runs (sync); only the categorization it dispatches is captured.
+    Queue::fake([CategorizeBatch::class]);
 });
 
 it('imports every valid row and marks the import as done', function () {
@@ -266,4 +272,69 @@ it('imports the fake history dataset with the exact sum of cents', function () {
         ->and($import->rows_failed)->toBe(0)
         ->and(Transaction::count())->toBe(150)
         ->and((int) $signed)->toBe($expectedSigned);
+});
+
+it('dispatches CategorizeBatch on the llm queue with the new transaction ids in chunks of 10', function () {
+    $rows = '';
+    for ($i = 1; $i <= 45; $i++) {
+        $rows .= "01/07/2026;COMPRA FICTICIA $i;-{$i},00;Outras despesas\n";
+    }
+
+    $import = importCsv($rows);
+
+    $ids = Transaction::where('import_id', $import->id)->orderBy('id')->pluck('id')->all();
+    $batches = Queue::pushed(CategorizeBatch::class)->map(fn (CategorizeBatch $job) => $job->transactionIds)->values()->all();
+    expect($batches)->toBe(array_chunk($ids, 10))
+        ->and(array_map('count', $batches))->toBe([10, 10, 10, 10, 5]);
+    Queue::assertPushedOn('llm', CategorizeBatch::class);
+});
+
+it('sends only the new transactions to categorization on a partial re-import', function () {
+    importCsv("01/07/2026;UBER *TRIP;-26,11;Transporte\n");
+    Queue::fake([CategorizeBatch::class]);
+
+    $second = importCsv("01/07/2026;UBER *TRIP;-26,11;Transporte\n02/07/2026;POSTO FICTICIO;-100,00;Transporte\n");
+
+    $newId = Transaction::where('description_raw', 'POSTO FICTICIO')->value('id');
+    expect($second->rows_new)->toBe(1);
+    Queue::assertPushed(CategorizeBatch::class, 1);
+    Queue::assertPushed(CategorizeBatch::class, fn (CategorizeBatch $job) => $job->transactionIds === [$newId]);
+});
+
+it('dispatches no categorization when every row is a duplicate', function () {
+    $rows = "01/07/2026;UBER *TRIP;-26,11;Transporte\n";
+    importCsv($rows);
+    Queue::fake([CategorizeBatch::class]);
+
+    importCsv($rows);
+
+    Queue::assertNotPushed(CategorizeBatch::class);
+});
+
+it('dispatches no categorization when the import fails', function () {
+    $import = Import::create(['file_name' => 'extrato.csv', 'file_hash' => hash('sha256', 'gone'), 'account' => 'Banco Falso 0001']);
+
+    try {
+        (new ParseImport($import))->handle();
+    } catch (Throwable) {
+    }
+
+    Queue::assertNotPushed(CategorizeBatch::class);
+});
+
+it('keeps the import done when dispatching the categorization fails, logging only the import id', function () {
+    Queue::fake([ParseImport::class, CategorizeBatch::class]);
+    $import = app(ImportStatement::class)->handle(tempCsv(STATEMENT_HEADER."01/07/2026;PIX JOAO DA SILVA;-26,11;Transporte\n"), 'Banco Falso 0001');
+    Log::spy();
+    Bus::shouldReceive('dispatch')->andThrow(new RuntimeException('redis down while sending PIX JOAO DA SILVA'));
+
+    (new ParseImport($import))->handle();
+
+    expect($import->fresh()->status)->toBe('done')
+        ->and($import->fresh()->rows_new)->toBe(1);
+    Log::shouldHaveReceived('error')->once()->withArgs(function (string $message, array $context = []) use ($import) {
+        $logged = $message.json_encode($context);
+
+        return ($context['import_id'] ?? null) === $import->id && ! str_contains($logged, 'JOAO');
+    });
 });

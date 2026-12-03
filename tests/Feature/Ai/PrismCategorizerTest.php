@@ -136,3 +136,19 @@ it('masks CPF, CNPJ and account numbers in the description and the examples', fu
             ->not->toContain('12345-6');
     });
 });
+
+it('caps the answer at 150 tokens and uses its own categorization timeout', function () {
+    config(['services.ollama.categorize_timeout' => 25, 'services.ollama.timeout' => 120]);
+    $fake = Prism::fake([structuredFake(['category' => 'Energia', 'confidence' => 0.9, 'reason' => 'x'])]);
+
+    app(PrismCategorizer::class)->categorize('PAG BOLETO ENEL', categoryNames());
+
+    $fake->assertRequest(function (array $requests) {
+        expect($requests[0]->maxTokens())->toBe(150)
+            ->and($requests[0]->clientOptions()['timeout'])->toBe(25);
+    });
+});
+
+it('defaults the categorization timeout to 30 seconds', function () {
+    expect(config('services.ollama.categorize_timeout'))->toBe(30);
+});
