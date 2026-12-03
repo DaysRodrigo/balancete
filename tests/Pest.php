@@ -9,6 +9,8 @@ use App\Models\Category;
 use App\Models\Transaction;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Fakes\FakeCategorizer;
@@ -84,4 +86,52 @@ function importHistoryDataset(): void
         expect($transaction->occurred_on->toDateString())->toBe($rows[$i]['date']);
         $transaction->labelByUser($categories[$rows[$i]['categoria']], 'dataset');
     }
+}
+
+/**
+ * Prism::fake() returns canned responses without running tools, so the tool loop is
+ * driven by a fake Ollama HTTP API instead: Prism's real Ollama handler parses the
+ * tool calls and runs our handlers on the test database. Nothing leaves the process.
+ */
+function ollamaToolCall(string $name, array $arguments): array
+{
+    return [
+        'model' => 'qwen2.5:3b',
+        'message' => ['role' => 'assistant', 'content' => '', 'tool_calls' => [
+            ['function' => ['name' => $name, 'arguments' => $arguments]],
+        ]],
+        'done' => true,
+        'done_reason' => 'stop',
+        'prompt_eval_count' => 300,
+        'eval_count' => 20,
+    ];
+}
+
+function ollamaText(string $text): array
+{
+    return [
+        'model' => 'qwen2.5:3b',
+        'message' => ['role' => 'assistant', 'content' => $text],
+        'done' => true,
+        'done_reason' => 'stop',
+        'prompt_eval_count' => 500,
+        'eval_count' => 30,
+    ];
+}
+
+/** @param list<array<string, mixed>> $responses */
+function fakeOllamaChat(array $responses): void
+{
+    $sequence = Http::sequence();
+    foreach ($responses as $response) {
+        $sequence->push($response);
+    }
+
+    Http::fake(['*/api/chat' => $sequence]);
+}
+
+/** The messages Prism sent in the n-th /api/chat request. */
+function chatMessages(int $n): array
+{
+    return Http::recorded(fn (HttpRequest $request) => str_ends_with($request->url(), '/api/chat'))[$n][0]->data()['messages'];
 }

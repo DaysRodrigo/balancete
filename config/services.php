@@ -42,6 +42,9 @@ return [
         'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
         // One categorization answers in seconds; a short timeout keeps a stuck call from eating the batch.
         'categorize_timeout' => (int) env('OLLAMA_CATEGORIZE_TIMEOUT', 30),
+        // Per request. A question makes up to AskQuestion::MAX_STEPS requests and must end within
+        // AskQuestion::DEADLINE_SECONDS (120 s): a value above 120 / 4 = 30 is capped to 30.
+        'chat_timeout' => (int) env('OLLAMA_CHAT_TIMEOUT', 30),
     ],
 
 ];

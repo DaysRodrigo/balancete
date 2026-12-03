@@ -2,12 +2,12 @@
 
 namespace App\Tools;
 
-use App\Ai\SensitiveDataMasker;
+use App\Ai\UntrustedText;
 use App\Models\Transaction;
 use App\Support\Money;
 use Closure;
 
-/** Transactions matching optional filters, most recent first. Descriptions are masked: the output goes to an LLM. */
+/** Transactions matching optional filters, most recent first. The output goes to an LLM: descriptions pass through UntrustedText. */
 class ListTransactions
 {
     use ValidatesArguments;
@@ -81,14 +81,13 @@ class ListTransactions
             ->when(isset($args['max_amount']), fn ($q) => $q->where('amount_cents', '<=', Money::reaisToCents($args['max_amount'])))
             ->when($args['direction'] ?? null, fn ($q, $direction) => $q->where('direction', $direction));
 
-        $masker = new SensitiveDataMasker;
         $limit = (int) ($args['limit'] ?? self::DEFAULT_LIMIT);
 
         $transactions = $query->orderByDesc('occurred_on')->orderByDesc('id')->limit($limit)->get()
             ->map(fn (Transaction $t) => [
                 'id' => $t->id,
                 'date' => $t->occurred_on->toDateString(),
-                'description' => $masker->mask($t->description_raw),
+                'description' => UntrustedText::forModel($t->description_raw),
                 'amount_cents' => $t->amount_cents,
                 'formatted' => Money::format($t->direction === 'out' ? -$t->amount_cents : $t->amount_cents),
                 'direction' => $t->direction,

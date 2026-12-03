@@ -2,10 +2,11 @@
 
 namespace App\Tools;
 
+use App\Ai\SensitiveDataMasker;
 use App\Models\Bill;
 use App\Support\Money;
 
-/** Bills still open, soonest due first. The list is capped; count and total cover them all. */
+/** Bills still open, soonest due first. The list is capped; count and total cover them all. Counterparties are masked: the output goes to an LLM. */
 class OpenBills
 {
     use ValidatesArguments;
@@ -48,6 +49,7 @@ class OpenBills
         $open = Bill::where('status', 'open')
             ->when($args['due_before'] ?? null, fn ($q, $date) => $q->where('due_on', '<=', $date));
         $total = (int) (clone $open)->sum('amount_cents');
+        $masker = new SensitiveDataMasker;
 
         return [
             'count' => (clone $open)->count(),
@@ -56,7 +58,7 @@ class OpenBills
             'bills' => $open->orderBy('due_on')->orderBy('id')->limit(self::MAX_BILLS)->get()
                 ->map(fn (Bill $bill) => [
                     'id' => $bill->id,
-                    'counterparty' => $bill->counterparty,
+                    'counterparty' => $masker->mask($bill->counterparty),
                     'amount_cents' => $bill->amount_cents,
                     'formatted' => Money::format($bill->amount_cents),
                     'due_on' => $bill->due_on->toDateString(),

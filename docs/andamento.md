@@ -1,14 +1,10 @@
 ## Onde paramos
-- Cards #1 a #11 commitados. Card #12 pronto, falta commit.
-- `app/Tools`: `SumByCategory`, `ListTransactions`, `TopCounterparties`, `OpenBills`, cada uma com `name()`, `description()`, `parameters()` (schema em array, enums de categoria e direção) e `handle(array)`.
-- Validação no trait `ValidatesArguments`: parâmetro desconhecido, tipo errado, data inválida, `from` > `to`, período acima de 366 dias, categoria fora da lista, valor com mais de 2 casas e limites voltam como erro estruturado (`error`, `details`, `valid_options`), nunca exceção.
-- Categoria aceita sem acento e sem caixa; total por categoria é líquido do ponto de vista do tipo; sem categoria vira "Sem categoria".
-- Contraparte extraída na consulta (`TopCounterparties::counterpartyOf`): tira prefixos e CPF/CNPJ. `list_transactions` devolve descrição mascarada.
-- `App\Support\Money`: formatação "R$ 1.234,56" e reais para centavos com bcmath, agora usado também pelo Filament e pelo gerador do dataset.
-- `bills.status` com CHECK open | paid, padrão open; model `Bill`. `open_bills` lista até 50, com contagem e total de todas.
-- 403 testes verdes, todos sem LLM; somas conferidas contra o `history.csv`.
+- Cards #1 a #12 commitados (último: `218931c`). Card #13 pronto com as correções da revisão de segurança, falta commit. 470 testes verdes, todos sem LLM; pint limpo.
+- Chat (#13): `App\Ai\AskQuestion` (Prism, 4 ferramentas, máx. 4 passos, 512 tokens/passo, `num_ctx` 8192, timeout por requisição = min(`OLLAMA_CHAT_TIMEOUT`, 120/4) = 30 s, então no máximo 120 s por pergunta; listas para o modelo com até 20 linhas; ferramenta inventada pelo modelo é ignorada).
+- `App\Ai\Answer::unverifiedAmounts()`: todo "R$ x" do texto precisa existir num `formatted`/`*_formatted` das ferramentas (centavos, valor absoluto); senão a página mostra "Valor não confere com a fonte" e o comando imprime `Amount not in source`.
+- Ferramentas: descrições e contrapartes passam por `App\Ai\UntrustedText` (máscara, corte em 80, `[descrição suspeita]` com os marcadores do card 9); `open_bills` mascara a contraparte.
+- Página "Perguntas": `$answer` com `#[Locked]`, botão desabilitado durante a pergunta. Smoke `tests/smoke/13-chat.sh` verde contra o Ollama a frio (aquecimento + `OLLAMA_KEEP_ALIVE=30m`).
 
 ## Próximo passo
-- Commit do card #12 (com o ok do usuário).
-- `scripts/board start 13`: chat com tool calling sobre as 4 ferramentas, resposta citando os ids das transações.
-- Depois do #13, revisão do agente `seguranca`.
+- Conferir a página "Perguntas" na tela e commitar o #13 (com o ok do usuário).
+- Depois, card #14 (MCP) reutilizando as 4 ferramentas.

@@ -41,6 +41,9 @@ services:
 
   ollama:
     image: ollama/ollama:0.40.19
+    environment:
+      # Keep the model loaded between questions: a cold load exceeds the 30 s per chat request.
+      OLLAMA_KEEP_ALIVE: 30m
     ports:
       - "127.0.0.1:11434:11434"
     volumes:

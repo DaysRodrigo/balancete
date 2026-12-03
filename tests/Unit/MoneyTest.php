@@ -60,3 +60,32 @@ it('rejects amounts that are not plain reais with up to 2 decimals', function (m
     'array' => [[5]],
     'null' => [null],
 ]);
+
+it('reads an amount written in BRL as absolute cents', function (string $written, int $cents) {
+    expect(Money::brlToCents($written))->toBe($cents);
+})->with([
+    ['R$ 1.234,56', 123456],
+    ['R$1.234,56', 123456],
+    ['-R$ 10,00', 1000],
+    ['- R$ 10,00', 1000],
+    ['R$ 0,00', 0],
+    ['R$ 0,05', 5],
+    ['R$ 1234,56', 123456],
+    ['R$ 100', 10000],
+    ['R$ 1.000.000,00', 100000000],
+    ['R$ 9.999.999.999.999,99', 999999999999999],
+]);
+
+it('rejects text that is not a BRL amount', function (string $written) {
+    expect(Money::brlToCents($written))->toBeNull();
+})->with([
+    'no symbol' => ['1.234,56'],
+    'dot decimal' => ['R$ 12.5'],
+    'too many digits' => ['R$ 99.999.999.999.999,00'],
+    'letters' => ['R$ abc'],
+]);
+
+it('finds every BRL amount written in a text', function () {
+    expect(Money::brlAmountsIn('Gastou R$1.234,56, recebeu -R$ 10,00 e R$ 7. Total: R$ 0,00.'))
+        ->toBe(['R$1.234,56', '-R$ 10,00', 'R$ 7', 'R$ 0,00']);
+});

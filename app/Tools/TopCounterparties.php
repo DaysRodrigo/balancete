@@ -3,6 +3,7 @@
 namespace App\Tools;
 
 use App\Ai\SensitiveDataMasker;
+use App\Ai\UntrustedText;
 use App\Models\Transaction;
 use App\Support\Money;
 use Illuminate\Support\Collection;
@@ -79,7 +80,7 @@ class TopCounterparties
             ->get(['id', 'description_normalized', 'amount_cents'])
             ->groupBy(fn (Transaction $t) => self::counterpartyOf($t->description_normalized))
             ->map(fn (Collection $group, string $name) => [
-                'counterparty' => $name,
+                'counterparty' => UntrustedText::forModel($name),
                 'total_cents' => $total = (int) $group->sum('amount_cents'),
                 'formatted' => Money::format($total),
                 'count' => $group->count(),

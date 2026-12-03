@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Transactions;
 
 use App\Filament\Resources\Transactions\Pages\ListTransactions;
+use App\Filament\Resources\Transactions\Pages\ViewTransaction;
 use App\Models\Category;
 use App\Models\CategoryRule;
 use App\Models\Transaction;
@@ -12,8 +13,10 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -38,6 +41,24 @@ class TransactionResource extends Resource
     protected static ?int $navigationSort = 1;
 
     public const SOURCES = ['rule' => 'Regra', 'llm' => 'LLM', 'user' => 'Usuário'];
+
+    public static function infolist(Schema $schema): Schema
+    {
+        return $schema->components([
+            TextEntry::make('id')->label('Id'),
+            TextEntry::make('occurred_on')->label('Data')->date('d/m/Y'),
+            TextEntry::make('description_raw')->label('Descrição')->columnSpanFull(),
+            TextEntry::make('amount_cents')
+                ->label('Valor')
+                ->formatStateUsing(fn (Transaction $record) => Money::format($record->direction === 'out' ? -$record->amount_cents : $record->amount_cents)),
+            TextEntry::make('category.name')->label('Categoria')->placeholder('Sem categoria'),
+            TextEntry::make('category_source')
+                ->label('Origem')
+                ->formatStateUsing(fn (string $state) => self::SOURCES[$state] ?? $state)
+                ->placeholder('-'),
+            TextEntry::make('reason')->label('Motivo')->placeholder('-')->columnSpanFull(),
+        ]);
+    }
 
     public static function table(Table $table): Table
     {
@@ -149,6 +170,7 @@ class TransactionResource extends Resource
     {
         return [
             'index' => ListTransactions::route('/'),
+            'view' => ViewTransaction::route('/{record}'),
         ];
     }
 }

@@ -8,6 +8,9 @@ class Money
     /** Up to 13 digits of reais: the cents always fit in a bigint. */
     private const REAIS_PATTERN = '/^\d{1,13}(\.\d{1,2})?$/';
 
+    /** "R$ 1.234,56", "R$1.234,56", "-R$ 10,00", "R$ 100" as people and models write them. */
+    private const BRL = '(?:-[ \x{00A0}]?)?R\$[ \x{00A0}]?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?';
+
     /** "-1.234,56" */
     public static function decimal(int $cents): string
     {
@@ -48,5 +51,32 @@ class Money
         }
 
         return (int) bcmul($reais, '100', 0);
+    }
+
+    /**
+     * Every BRL amount written in a text, as written, in order.
+     *
+     * @return list<string>
+     */
+    public static function brlAmountsIn(string $text): array
+    {
+        preg_match_all('/'.self::BRL.'(?!\d)/u', $text, $matches);
+
+        return $matches[0];
+    }
+
+    /** "R$ 1.234,56" or "-R$ 1.234,56" to 123456: the absolute value, digits only, no float. */
+    public static function brlToCents(string $written): ?int
+    {
+        if (! preg_match('/^'.self::BRL.'$/u', $written, $match)) {
+            return null;
+        }
+
+        $reais = ltrim(str_replace('.', '', $match[1]), '0');
+        if (strlen($reais) > 13) {
+            return null;
+        }
+
+        return (int) ($reais.(($match[2] ?? '') !== '' ? $match[2] : '00'));
     }
 }
