@@ -1,9 +1,11 @@
 ## Onde paramos
-- Cards #1 e #2 prontos: stack Docker (Laravel 12, Pest, pgvector, redis, ollama) e modelo `qwen2.5:3b` escolhido (uma chamada por transação).
-- Card #3 pronto, falta commit: migrations das 7 tabelas da seção 5 (`imports`, `transactions`, `categories`, `category_rules`, `bills`, `reconciliations`, `llm_calls`), com CHECK no banco para `direction`, `category_source`, `confidence` (0 a 1), tipo de categoria e método de conciliação.
-- `fingerprint` único, `amount_cents` em bigint, `embedding vector(768)` via `pgvector/pgvector` 0.2.2 (cast `Vector`).
-- Models só `Category` e `Transaction`. `CategorySeeder` idempotente: 11 categorias de sistema (2 receitas, 9 despesas). `migrate:fresh --seed` roda limpo; 16 testes verdes.
-- `llm_calls` guarda só `prompt_hash`, nunca o prompt.
+- Cards #1 a #3 prontos e commitados: stack Docker, modelo `qwen2.5:3b`, migrations das 7 tabelas e `CategorySeeder` (11 categorias).
+- Card #4 pronto, falta commit: `php artisan dataset:generate` (`--seed=2026`, `--output=evals/dataset`), Faker pt_BR com seed fixa, mesmo seed gera arquivos idênticos byte a byte. Valores por modelo de descrição (Uber/99 de R$ 15 a 90, estorno de tarifa de R$ 5 a 70).
+- Gerou `evals/dataset/history.csv` (150) e `test.csv` (50), formato `data;descricao;valor;categoria`, julho a dezembro de 2026, valores formatados só com inteiros.
+- Contas mensais (aluguel, energia, telecom, tarifa pacote, DAS) uma vez por mês; 20 linhas com CPF/CNPJ falsos para o mascaramento do card #7.
+- Uma única linha de prompt injection, só no `test.csv`, rotulada "Outras despesas".
+- `CategorySeeder::CATEGORIES` virou pública e é a fonte única das categorias. Split estratificado: as 11 categorias aparecem no teste e no histórico. 33 testes verdes.
 
 ## Próximo passo
-- `scripts/board start 4`: gerador de dataset falso rotulado, 200 transações (150 histórico, 50 teste), incluindo uma com prompt injection na descrição.
+- `scripts/board start 5`: importação de CSV em fila com fingerprint (mesmo arquivo 2x = 0 duplicadas, centavos exatos, CSV inválido rejeitado). Ignora a coluna `categoria`.
+- Depois do card #5: revisão do agente `seguranca`.

@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 
 class CategorySeeder extends Seeder
 {
-    private const CATEGORIES = [
+    public const CATEGORIES = [
         'income' => ['Vendas', 'Outras receitas'],
         'expense' => [
             'Fornecedores',
