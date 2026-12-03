@@ -115,3 +115,24 @@ it('throws InvalidAiResponse when the model answers with text that is not JSON',
 
     app(PrismCategorizer::class)->categorize('PAG BOLETO ENEL', categoryNames());
 })->throws(InvalidAiResponse::class);
+
+it('masks CPF, CNPJ and account numbers in the description and the examples', function () {
+    $fake = Prism::fake([structuredFake(['category' => 'Vendas', 'confidence' => 0.9, 'reason' => 'x'])]);
+
+    app(PrismCategorizer::class)->categorize('PIX RECEBIDO 803.802.851-18 ELAINE SERNA', categoryNames(), [
+        ['description' => 'PIX RECEBIDO 07.389.136/0001-84 SOARES LTDA', 'category' => 'Vendas'],
+        ['description' => 'TED AG 1234 CC 12345-6 JOAO', 'category' => 'Vendas'],
+    ]);
+
+    $fake->assertRequest(function (array $requests) {
+        $prompt = $requests[0]->prompt();
+
+        expect($prompt)
+            ->toContain('"PIX RECEBIDO [CPF] ELAINE SERNA"')
+            ->toContain('"PIX RECEBIDO [CNPJ] SOARES LTDA" => Vendas')
+            ->toContain('"TED AG [AGENCIA] CC [CONTA] JOAO" => Vendas')
+            ->not->toContain('803.802.851-18')
+            ->not->toContain('07.389.136/0001-84')
+            ->not->toContain('12345-6');
+    });
+});

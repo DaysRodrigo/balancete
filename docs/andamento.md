@@ -1,11 +1,11 @@
 ## Onde paramos
-- Cards #1 a #5 prontos e commitados (stack, `qwen2.5:3b`, migrations e seeder, dataset falso, importação CSV idempotente).
-- Card #6 pronto, falta commit: `prism-php/prism` 0.103.0 fixo. Em `app/Ai`: interfaces `Embedder` (768 dimensões) e `Categorizer`, o valor `Categorization` {category, confidence, reason} e a exceção `InvalidAiResponse`.
-- `PrismEmbedder` e `PrismCategorizer` usam Ollama com config em `services.ollama` (url, chat_model, embed_model, timeout). O categorizador manda schema com enum das categorias, temperatura 0, prompt de sistema dizendo que a descrição é dado não confiável, descrição e exemplos em JSON (few-shot opcional).
-- Campo faltando, tipo errado, texto que não é JSON ou vetor fora de 768 viram `InvalidAiResponse`. Validar o enum e mandar para "Revisar" fica no card #9.
-- Testes: fakes em `tests/Fakes` (`FakeEmbedder` determinístico e normalizado, `FakeCategorizer` programável que registra as chamadas), helpers `fakeEmbedder()` e `fakeCategorizer()` no `tests/Pest.php`. `Http::preventStrayRequests()` no `TestCase` barra qualquer rede, inclusive o Prism real.
-- 119 testes verdes; smoke `tests/smoke/06-ai.sh` passa (768 dimensões, "PAG BOLETO ENEL" vira Energia com confiança 1; embed 0,2 s e categorização 6,3 s com o modelo já carregado, 33 s na primeira chamada).
+- Cards #1 a #6 prontos e commitados (stack, `qwen2.5:3b`, migrations e seeder, dataset falso, importação CSV idempotente, `Embedder`/`Categorizer` com Prism e fakes).
+- Card #7 pronto, falta commit: `App\Ai\SensitiveDataMasker` troca CPF por `[CPF]`, CNPJ por `[CNPJ]` (com ou sem pontuação, CNPJ antes do CPF) e o número de agência/conta por `[AGENCIA]`/`[CONTA]`, mantendo o rótulo (AG, AGÊNCIA, CC, C/C, CONTA, CONTA CORRENTE; sem diferença de caixa).
+- Fronteira de dígito: 12, 13 ou 15+ dígitos seguidos não são mascarados; valores, datas, números curtos e "DE AGUIAR" ficam intactos. Texto com UTF-8 inválido passa por `mb_scrub` antes.
+- Aplicado dentro de `PrismCategorizer` (descrição e cada exemplo) e `PrismEmbedder`, por injeção no construtor. O banco guarda o original (`description_raw`).
+- E-mail e telefone (chaves PIX) fora do escopo; viram card futuro.
+- 153 testes verdes (34 novos, inclusive as 20 linhas do dataset com CPF/CNPJ). Sem smoke: nada novo no ambiente real.
 
 ## Próximo passo
-- Commit do card #6.
-- Depois, `scripts/board start 7`: mascarar CPF/CNPJ/conta na descrição antes de qualquer prompt (regex, com teste).
+- Commit do card #7.
+- Depois, `scripts/board start 8`: camada 1, regras exatas de categoria.

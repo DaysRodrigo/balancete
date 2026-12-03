@@ -18,6 +18,8 @@ class PrismCategorizer implements Categorizer
         Answer only with the JSON schema: one category from the allowed list, a confidence between 0 and 1, and a short reason.
         TXT;
 
+    public function __construct(private SensitiveDataMasker $masker) {}
+
     public function categorize(string $description, array $categories, array $examples = []): Categorization
     {
         $schema = new ObjectSchema(
@@ -67,10 +69,10 @@ class PrismCategorizer implements Categorizer
         return implode("\n", $lines);
     }
 
-    /** JSON-encode so quotes and line breaks in untrusted text cannot break out of the data block. */
+    /** Mask documents, then JSON-encode so quotes and line breaks in untrusted text cannot break out of the data block. */
     private function quote(string $text): string
     {
-        return json_encode($text, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        return json_encode($this->masker->mask($text), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     }
 
     private function toCategorization(array $data): Categorization

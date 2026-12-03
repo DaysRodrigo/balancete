@@ -40,3 +40,12 @@ it('throws InvalidAiResponse when the vector does not have 768 dimensions', func
     'no embedding' => [[]],
     'wrong size' => [[Embedding::fromArray(array_fill(0, 384, 0.1))]],
 ]);
+
+it('masks CPF, CNPJ and account numbers before embedding', function () {
+    $fake = Prism::fake([embeddingsFake(array_fill(0, 768, 0.1))]);
+
+    app(PrismEmbedder::class)->embed('PIX 803.802.851-18 07389136000184 AG 1234 CC 12345-6');
+
+    $fake->assertRequest(fn (array $requests) => expect($requests[0]->inputs())
+        ->toBe(['PIX [CPF] [CNPJ] AG [AGENCIA] CC [CONTA]']));
+});
