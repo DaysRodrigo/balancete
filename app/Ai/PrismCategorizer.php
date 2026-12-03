@@ -2,6 +2,7 @@
 
 namespace App\Ai;
 
+use App\Models\LlmCall;
 use Prism\Prism\Enums\Provider;
 use Prism\Prism\Exceptions\PrismStructuredDecodingException;
 use Prism\Prism\Facades\Prism;
@@ -9,6 +10,7 @@ use Prism\Prism\Schema\EnumSchema;
 use Prism\Prism\Schema\NumberSchema;
 use Prism\Prism\Schema\ObjectSchema;
 use Prism\Prism\Schema\StringSchema;
+use Throwable;
 
 class PrismCategorizer implements Categorizer
 {
@@ -36,22 +38,39 @@ class PrismCategorizer implements Categorizer
             requiredFields: ['category', 'confidence', 'reason'],
         );
 
+        $model = config('services.ollama.chat_model');
+        $prompt = $this->prompt($description, $categories, $examples);
+        $startedAt = hrtime(true);
+        $response = null;
+        $error = null;
+
         try {
-            $data = Prism::structured()
-                ->using(Provider::Ollama, config('services.ollama.chat_model'), ['url' => config('services.ollama.url')])
+            $response = Prism::structured()
+                ->using(Provider::Ollama, $model, ['url' => config('services.ollama.url')])
                 ->withClientOptions(['timeout' => config('services.ollama.categorize_timeout')])
                 ->withMaxTokens(self::MAX_TOKENS)
                 ->usingTemperature(0)
                 ->withSchema($schema)
                 ->withSystemPrompt(self::SYSTEM_PROMPT)
-                ->withPrompt($this->prompt($description, $categories, $examples))
-                ->asStructured()
-                ->structured;
-        } catch (PrismStructuredDecodingException) {
-            throw new InvalidAiResponse('The model did not answer with JSON.');
-        }
+                ->withPrompt($prompt)
+                ->asStructured();
 
-        return $this->toCategorization($data ?? []);
+            return $this->toCategorization($response->structured ?? []);
+        } catch (PrismStructuredDecodingException) {
+            throw $error = new InvalidAiResponse('The model did not answer with JSON.');
+        } catch (Throwable $e) {
+            throw $error = $e;
+        } finally {
+            LlmCall::record(
+                'categorize',
+                $model,
+                self::SYSTEM_PROMPT."\n\n".$prompt,
+                $startedAt,
+                $response?->usage->promptTokens,
+                $response?->usage->completionTokens,
+                $error,
+            );
+        }
     }
 
     private function prompt(string $description, array $categories, array $examples): string

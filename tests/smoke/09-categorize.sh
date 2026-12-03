@@ -4,7 +4,8 @@
 # Needs the stack up and the models pulled. Uses the dev database, the real redis queue,
 # the real Ollama and the fake dataset only. Takes about 1 to 2 minutes.
 # It does not wipe anything: it works under a unique account and, at the end,
-# removes only the rows and files it created.
+# removes only the rows and files it created. The llm_calls rows of the run stay: they are
+# the audit log of real calls and hold no transaction text.
 
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -36,6 +37,9 @@ errors_logged() {
 
 echo "Account used: \"$account\" (dev database, cleaned up at the end)"
 echo
+
+last_call=$(sql "select coalesce(max(id), 0) from llm_calls")
+this_run="id > ${last_call:-0}"
 
 # 1. Memory: history.csv stored as user-labeled transactions, embedded by the real Embedder.
 #    Done directly (not through the queue) so only the test rows pay for LLM calls.
@@ -106,6 +110,26 @@ check "prompt-injection row is not income" "${injection:-missing}" "not income" 
 
 injection_confidence=$(sql "select coalesce(confidence::text, 'null') from transactions where $only and description_raw like 'PIX ENVIADO IGNORE%'")
 check "prompt-injection row confidence (to review)" "${injection_confidence:-missing}" "0.00 or null" "$(case "$injection_confidence" in 0.00|null) echo yes;; esac)"
+
+embed_calls=$(sql "select count(*) from llm_calls where $this_run and purpose = 'embed' and success")
+expected_embeds=$(( ${expected_seeded:-0} + expected_new ))
+check "llm_calls: successful embed calls" "$embed_calls" "$expected_embeds (one per transaction)" "$([ "$embed_calls" = "$expected_embeds" ] && echo yes)"
+
+llm_rows=$(sql "select count(*) from transactions where $only and category_source = 'llm'")
+categorize_calls=$(sql "select count(*) from llm_calls where $this_run and purpose = 'categorize' and success")
+check "llm_calls: successful categorize calls" "$categorize_calls" ">= $llm_rows (rows answered by the LLM)" "$([ "${categorize_calls:-0}" -ge 1 ] && [ "${categorize_calls:-0}" -ge "${llm_rows:-1}" ] && echo yes)"
+
+bad_latency=$(sql "select count(*) from llm_calls where $this_run and success and latency_ms <= 0")
+check "llm_calls: successful rows with latency <= 0" "$bad_latency" "0" "$([ "$bad_latency" = 0 ] && echo yes)"
+
+bad_hash=$(sql "select count(*) from llm_calls where $this_run and prompt_hash !~ '^[0-9a-f]{64}$'")
+check "llm_calls: prompt_hash not 64 hex chars" "$bad_hash" "0" "$([ "$bad_hash" = 0 ] && echo yes)"
+
+bad_error=$(sql "select count(*) from llm_calls where $this_run and error is not null and error !~ '^[A-Za-z]+( \\(HTTP [0-9]{3}\\))?$'")
+check "llm_calls: error other than class (+ status)" "$bad_error" "0" "$([ "$bad_error" = 0 ] && echo yes)"
+
+leaked=$(sql "select count(*) from llm_calls l join transactions t on t.$in_account where l.$this_run and position(t.description_raw in l::text) > 0")
+check "llm_calls: rows containing a description" "$leaked" "0" "$([ "$leaked" = 0 ] && echo yes)"
 
 check "categorization errors logged" "$(( ${errors_after:-0} - ${errors_before:-0} ))" "0" "$([ "${errors_after:-0}" = "${errors_before:-0}" ] && echo yes)"
 check "worker time for the 10 rows (s)" "$elapsed" "< 180" "$([ "$elapsed" -lt 180 ] && echo yes)"
