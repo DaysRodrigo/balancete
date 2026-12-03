@@ -1,11 +1,14 @@
 ## Onde paramos
-- Cards #1 a #6 prontos e commitados (stack, `qwen2.5:3b`, migrations e seeder, dataset falso, importação CSV idempotente, `Embedder`/`Categorizer` com Prism e fakes).
-- Card #7 pronto, falta commit: `App\Ai\SensitiveDataMasker` troca CPF por `[CPF]`, CNPJ por `[CNPJ]` (com ou sem pontuação, CNPJ antes do CPF) e o número de agência/conta por `[AGENCIA]`/`[CONTA]`, mantendo o rótulo (AG, AGÊNCIA, CC, C/C, CONTA, CONTA CORRENTE; sem diferença de caixa).
-- Fronteira de dígito: 12, 13 ou 15+ dígitos seguidos não são mascarados; valores, datas, números curtos e "DE AGUIAR" ficam intactos. Texto com UTF-8 inválido passa por `mb_scrub` antes.
-- Aplicado dentro de `PrismCategorizer` (descrição e cada exemplo) e `PrismEmbedder`, por injeção no construtor. O banco guarda o original (`description_raw`).
-- E-mail e telefone (chaves PIX) fora do escopo; viram card futuro.
-- 153 testes verdes (34 novos, inclusive as 20 linhas do dataset com CPF/CNPJ). Sem smoke: nada novo no ambiente real.
+- Cards #1 a #7 prontos e commitados (stack, migrations e seeder, dataset falso, importação idempotente, `Embedder`/`Categorizer` com fakes, mascaramento de CPF/CNPJ/conta).
+- Card #8 pronto, falta commit: camada 1, regras exatas de categoria.
+- `Transaction::normalizeDescription()` é a única normalização (ascii, minúsculas, espaços); usada pelo `ParseImport` e pelo `CategoryRule`.
+- `CategoryRule` grava o padrão já normalizado e recusa padrão com menos de 3 caracteres (`InvalidArgumentException`).
+- Casamento por `position(pattern in descrição)` no Postgres: substring literal, `%` e `_` não são curinga. O padrão mais longo vence; empate fica com o menor id.
+- `App\Actions\CategorizeTransaction`: com regra grava `rule`, confiança 1 e "Rule #id", sem chamar o LLM; sem regra chama o `Categorizer` uma vez e grava `llm`.
+- Caminho do LLM mínimo: categoria desconhecida fica com `category_id` nulo (o card #9 trata a recusa). Sem regras de fábrica.
+- 175 testes verdes (22 novos). Sem smoke: nada novo no ambiente real.
 
 ## Próximo passo
-- Commit do card #7.
-- Depois, `scripts/board start 8`: camada 1, regras exatas de categoria.
+- Commit do card #8.
+- Depois, `scripts/board start 9`: camada 2, embedding + 5 vizinhos (pgvector) + LLM com saída estruturada e enum, recusa fora do enum.
+- Revisão de segurança depois do card #9.

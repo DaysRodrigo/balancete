@@ -3,11 +3,11 @@
 namespace App\Jobs;
 
 use App\Models\Import;
+use App\Models\Transaction;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use RuntimeException;
 use SplFileObject;
 use Throwable;
@@ -135,14 +135,14 @@ class ParseImport implements ShouldQueue
         $date = $this->parseDate((string) $row[0]);
         $signedCents = $this->parseCents((string) $row[2]);
         $description = trim((string) $row[1]);
-        $normalized = $this->normalize($description);
+        $normalized = Transaction::normalizeDescription($description);
 
         if ($date === null || $signedCents === null || $normalized === ''
             || mb_strlen($description) > self::MAX_DESCRIPTION_LENGTH) {
             return null;
         }
 
-        $baseKey = implode('|', [$this->normalize($this->import->account), $date, $signedCents, $normalized]);
+        $baseKey = implode('|', [Transaction::normalizeDescription($this->import->account), $date, $signedCents, $normalized]);
         $occurrence = $this->occurrences[$baseKey] = ($this->occurrences[$baseKey] ?? 0) + 1;
         $now = now();
 
@@ -183,10 +183,5 @@ class ParseImport implements ShouldQueue
         }
 
         return $m[1] === '-' ? -(int) $digits : (int) $digits;
-    }
-
-    private function normalize(string $description): string
-    {
-        return Str::of($description)->ascii()->lower()->squish()->value();
     }
 }

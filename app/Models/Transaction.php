@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 use Pgvector\Laravel\Vector;
 
 class Transaction extends Model
@@ -31,6 +32,12 @@ class Transaction extends Model
             'confidence' => 'decimal:2',
             'embedding' => Vector::class,
         ];
+    }
+
+    /** The one normalization shared by the import (description, fingerprint) and the category rules. */
+    public static function normalizeDescription(string $text): string
+    {
+        return Str::of($text)->ascii()->lower()->squish()->value();
     }
 
     public function category(): BelongsTo
