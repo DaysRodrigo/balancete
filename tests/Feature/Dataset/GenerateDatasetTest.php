@@ -1,6 +1,5 @@
 <?php
 
-use App\Console\Commands\GenerateDataset;
 use App\Models\Category;
 use Database\Seeders\CategorySeeder;
 use Illuminate\Support\Facades\Artisan;
@@ -143,17 +142,6 @@ it('writes recurring monthly bills once per month', function () {
         expect($months->sort()->values()->all())->toBe(['07', '08', '09', '10', '11', '12']);
     }
 });
-
-it('formats cents as Brazilian currency using integer math', function (int $cents, string $expected) {
-    expect(GenerateDataset::formatCents($cents))->toBe($expected);
-})->with([
-    [0, '0,00'],
-    [5, '0,05'],
-    [-99, '-0,99'],
-    [123456, '1.234,56'],
-    [-123456, '-1.234,56'],
-    [100000000, '1.000.000,00'],
-]);
 
 it('has every category in both history and test', function () {
     $dir = generateDataset(2026);

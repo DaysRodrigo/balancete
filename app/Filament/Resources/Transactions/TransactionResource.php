@@ -6,6 +6,7 @@ use App\Filament\Resources\Transactions\Pages\ListTransactions;
 use App\Models\Category;
 use App\Models\CategoryRule;
 use App\Models\Transaction;
+use App\Support\Money;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
@@ -47,7 +48,7 @@ class TransactionResource extends Resource
                 TextColumn::make('amount_cents')
                     ->label('Valor')
                     ->alignEnd()
-                    ->formatStateUsing(fn (Transaction $record) => self::formatAmount($record)),
+                    ->formatStateUsing(fn (Transaction $record) => Money::format($record->direction === 'out' ? -$record->amount_cents : $record->amount_cents)),
                 TextColumn::make('category.name')->label('Categoria')->placeholder('Sem categoria'),
                 TextColumn::make('category_source')
                     ->label('Origem')
@@ -118,16 +119,6 @@ class TransactionResource extends Resource
                         Notification::make()->title('Regra criada')->success()->send();
                     }),
             ]);
-    }
-
-    /** "R$ 1.234,56", negative for money out. Integer math only: cents never go through a float. */
-    public static function formatAmount(Transaction $transaction): string
-    {
-        $cents = $transaction->amount_cents;
-        $reais = number_format(intdiv($cents, 100), 0, ',', '.');
-        $sign = $transaction->direction === 'out' ? '-' : '';
-
-        return $sign.'R$ '.$reais.','.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
     private static function suggestRule(Transaction $transaction): void

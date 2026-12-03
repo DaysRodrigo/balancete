@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Money;
 use Database\Seeders\CategorySeeder;
 use Faker\Factory;
 use Faker\Generator;
@@ -145,15 +146,6 @@ class GenerateDataset extends Command
         return [[...$test, ...array_slice($rows, 0, $fill)], array_slice($rows, $fill)];
     }
 
-    public static function formatCents(int $cents): string
-    {
-        $sign = $cents < 0 ? '-' : '';
-        $abs = abs($cents);
-        $reais = strrev(implode('.', str_split(strrev((string) intdiv($abs, 100)), 3)));
-
-        return sprintf('%s%s,%02d', $sign, $reais, $abs % 100);
-    }
-
     /** Monthly bills: one row per category per month. */
     private function recurringRows(): array
     {
@@ -249,7 +241,7 @@ class GenerateDataset extends Command
         $lines = ['data;descricao;valor;categoria'];
         foreach ($rows as $row) {
             [$y, $m, $d] = explode('-', $row['date']);
-            $lines[] = implode(';', ["$d/$m/$y", $row['description'], self::formatCents($row['cents']), $row['category']]);
+            $lines[] = implode(';', ["$d/$m/$y", $row['description'], Money::decimal($row['cents']), $row['category']]);
         }
 
         return implode("\n", $lines)."\n";
