@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'ollama' => [
+        'url' => env('OLLAMA_URL', 'http://ollama:11434'),
+        'chat_model' => env('OLLAMA_CHAT_MODEL', 'qwen2.5:3b'),
+        'embed_model' => env('OLLAMA_EMBED_MODEL', 'nomic-embed-text'),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 120),
+    ],
+
 ];

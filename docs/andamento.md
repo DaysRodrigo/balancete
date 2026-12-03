@@ -1,11 +1,11 @@
 ## Onde paramos
-- Cards #1 a #4 prontos e commitados (stack, `qwen2.5:3b`, migrations e seeder, gerador do dataset falso).
-- Card #5 pronto, falta commit: `php artisan import:statement {arquivo} --account=` chama `App\Actions\ImportStatement`, que valida (só .csv, até 5 MB, texto UTF-8, cabeçalho `data;descricao;valor`, conta até 100 caracteres), guarda em `imports/{id}.csv` e enfileira `ParseImport`.
-- Arquivo inválido é recusado inteiro (`ValidationException`, mensagens em pt-BR, sem linha em `imports`). Linha inválida conta em `rows_failed`.
-- `ParseImport` lê em streaming e insere em lotes de 500 dentro de uma transação (falha não deixa linha parcial; erro só com id e número da linha). Centavos só com inteiros (`amount_cents` positivo, sinal em `direction`). Fingerprint: conta e descrição normalizadas, data, centavos com sinal e ocorrência no arquivo (#1, #2), então compras idênticas no mesmo dia ficam.
-- Correções da revisão de segurança aplicadas: caracteres de controle recusados (linha, conta, nome do arquivo), `timeout` 300 abaixo do `retry_after` 360, portas só em 127.0.0.1.
-- Migration nova: CHECK e default `pending` em `imports.status`. 95 testes verdes; smoke `tests/smoke/05-import.sh` passa (150 novas, depois 0 novas e 150 duplicadas, soma exata) e limpa o que criou.
+- Cards #1 a #5 prontos e commitados (stack, `qwen2.5:3b`, migrations e seeder, dataset falso, importação CSV idempotente).
+- Card #6 pronto, falta commit: `prism-php/prism` 0.103.0 fixo. Em `app/Ai`: interfaces `Embedder` (768 dimensões) e `Categorizer`, o valor `Categorization` {category, confidence, reason} e a exceção `InvalidAiResponse`.
+- `PrismEmbedder` e `PrismCategorizer` usam Ollama com config em `services.ollama` (url, chat_model, embed_model, timeout). O categorizador manda schema com enum das categorias, temperatura 0, prompt de sistema dizendo que a descrição é dado não confiável, descrição e exemplos em JSON (few-shot opcional).
+- Campo faltando, tipo errado, texto que não é JSON ou vetor fora de 768 viram `InvalidAiResponse`. Validar o enum e mandar para "Revisar" fica no card #9.
+- Testes: fakes em `tests/Fakes` (`FakeEmbedder` determinístico e normalizado, `FakeCategorizer` programável que registra as chamadas), helpers `fakeEmbedder()` e `fakeCategorizer()` no `tests/Pest.php`. `Http::preventStrayRequests()` no `TestCase` barra qualquer rede, inclusive o Prism real.
+- 119 testes verdes; smoke `tests/smoke/06-ai.sh` passa (768 dimensões, "PAG BOLETO ENEL" vira Energia com confiança 1; embed 0,2 s e categorização 6,3 s com o modelo já carregado, 33 s na primeira chamada).
 
 ## Próximo passo
-- Commit do card #5 (revisão de segurança já feita e corrigida).
-- Depois, `scripts/board start 6`: interfaces `Embedder`/`Categorizer` + Prism + fakes (a suíte inteira roda sem Ollama).
+- Commit do card #6.
+- Depois, `scripts/board start 7`: mascarar CPF/CNPJ/conta na descrição antes de qualquer prompt (regex, com teste).
