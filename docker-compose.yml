@@ -7,7 +7,7 @@ services:
         GID: ${GID:-1000}
     image: balancete-app:dev
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - .:/var/www/html
     depends_on:
@@ -42,7 +42,7 @@ services:
   ollama:
     image: ollama/ollama:0.40.19
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama-models:/root/.ollama
 

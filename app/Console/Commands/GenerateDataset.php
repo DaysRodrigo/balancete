@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
 /**
- * Generates the fake labeled dataset used by the evals (briefing section 8).
+ * Generates the fake labeled dataset used by the evals.
  * Everything comes from a seeded Faker, so the same seed gives byte-identical files.
  */
 class GenerateDataset extends Command
