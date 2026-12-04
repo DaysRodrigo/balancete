@@ -64,9 +64,8 @@ class ParseImport implements ShouldQueue
         try {
             DB::transaction(function () use (&$counts) {
                 $batch = [];
-                foreach ($this->rows() as $row) {
+                foreach ($this->parse(Storage::disk('local')->path($this->import->storagePath())) as [, $transaction]) {
                     $counts['rows_read']++;
-                    $transaction = $this->parseRow($row);
 
                     if ($transaction === null) {
                         $counts['rows_failed']++;
@@ -115,10 +114,24 @@ class ParseImport implements ShouldQueue
         $this->import->update(['status' => 'failed']);
     }
 
-    /** @return iterable<array<int, string|null>> data rows, header and blank lines skipped */
-    private function rows(): iterable
+    /**
+     * Each data row keyed by its line in the file: the raw CSV columns and the transaction
+     * row ready to insert, or null when the row is invalid. Inserts nothing; the evals
+     * (eval:categorize, balancete:seed-history) reuse it to load the labeled dataset.
+     *
+     * @return iterable<int, array{0: array<int, string|null>, 1: array<string, mixed>|null}>
+     */
+    public function parse(string $path): iterable
     {
-        $file = new SplFileObject(Storage::disk('local')->path($this->import->storagePath()));
+        foreach ($this->rows($path) as $line => $row) {
+            yield $line => [$row, $this->parseRow($row)];
+        }
+    }
+
+    /** @return iterable<int, array<int, string|null>> data rows by line number (1-based), header and blank lines skipped */
+    private function rows(string $path): iterable
+    {
+        $file = new SplFileObject($path);
         $file->setFlags(SplFileObject::READ_CSV | SplFileObject::READ_AHEAD | SplFileObject::SKIP_EMPTY | SplFileObject::DROP_NEW_LINE);
         $file->setCsvControl(';', '"', '');
 
@@ -130,7 +143,7 @@ class ParseImport implements ShouldQueue
                 continue;
             }
             if ($row !== [null] && $row !== false) {
-                yield $row;
+                yield $file->key() + 1 => $row;
             }
         }
     }

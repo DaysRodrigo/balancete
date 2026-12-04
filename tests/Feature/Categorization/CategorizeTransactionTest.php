@@ -447,3 +447,30 @@ it('never uses an instruction-like transaction as an example', function () {
 
     expect($categorizer->calls[0]['examples'])->toBe([['description' => 'VIVO FIBRA', 'category' => 'Telecom']]);
 });
+
+it('runs layer 2 alone, ignoring a matching rule, for the evals', function () {
+    $categorizer = fakeCategorizer([new Categorization('Telecom', 0.9, 'phone carrier')]);
+    makeRule('vivo', 'Energia');
+    $transaction = makeTransaction('PAG BOLETO VIVO FIXO');
+
+    app(CategorizeTransaction::class)->categorizeWithLlm($transaction);
+
+    $transaction->refresh();
+    expect($categorizer->calls)->toHaveCount(1)
+        ->and($transaction->category->name)->toBe('Telecom')
+        ->and($transaction->category_source)->toBe('llm')
+        ->and($transaction->embedding)->not->toBeNull();
+});
+
+it('sends no examples when layer 2 runs without few-shot', function () {
+    $categorizer = fakeCategorizer([new Categorization('Telecom', 0.9, 'phone carrier')]);
+    $neighbor = makeTransaction('PAG BOLETO VIVO FIXO');
+    $neighbor->update(['embedding' => $this->embedder->embed('PAG BOLETO VIVO FIXO')]);
+    $neighbor->labelByUser(Category::where('name', 'Telecom')->value('id'), 'user');
+    $transaction = makeTransaction('PAG BOLETO VIVO FIXO');
+
+    app(CategorizeTransaction::class)->categorizeWithLlm($transaction, withExamples: false);
+
+    expect($categorizer->calls[0]['examples'])->toBe([])
+        ->and($transaction->refresh()->confidence)->toBe('0.50');
+});

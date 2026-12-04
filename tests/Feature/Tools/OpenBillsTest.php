@@ -1,5 +1,6 @@
 <?php
 
+use App\Ai\UntrustedText;
 use App\Models\Bill;
 use App\Tools\OpenBills;
 use Illuminate\Database\QueryException;
@@ -76,6 +77,6 @@ it('treats the counterparty as untrusted text: suspicious text is replaced and l
 
     $counterparties = collect((new OpenBills)->handle([])['bills'])->pluck('counterparty')->all();
 
-    expect($counterparties[0])->toBe(App\Ai\UntrustedText::SUSPICIOUS)
-        ->and(mb_strlen($counterparties[1]))->toBeLessThanOrEqual(App\Ai\UntrustedText::MAX_LENGTH);
+    expect($counterparties[0])->toBe(UntrustedText::SUSPICIOUS)
+        ->and(mb_strlen($counterparties[1]))->toBeLessThanOrEqual(UntrustedText::MAX_LENGTH);
 });

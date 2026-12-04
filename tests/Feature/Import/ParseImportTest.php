@@ -338,3 +338,17 @@ it('keeps the import done when dispatching the categorization fails, logging onl
         return ($context['import_id'] ?? null) === $import->id && ! str_contains($logged, 'JOAO');
     });
 });
+
+it('parses a file by line without inserting anything, for the evals', function () {
+    $import = Import::create(['file_name' => 'history.csv', 'file_hash' => str_repeat('a', 64), 'account' => 'Banco Falso 0001']);
+    $path = tempCsv(STATEMENT_HEADER."01/07/2026;UBER *TRIP;-26,11;Transporte\n\n31/02/2026;INVALIDA;-1,00;Transporte\n");
+
+    $parsed = iterator_to_array((new ParseImport($import))->parse($path));
+
+    expect(array_keys($parsed))->toBe([2, 4])
+        ->and($parsed[2][0][3])->toBe('Transporte')
+        ->and($parsed[2][1]['amount_cents'])->toBe(2611)
+        ->and($parsed[2][1]['import_id'])->toBe($import->id)
+        ->and($parsed[4][1])->toBeNull()
+        ->and(Transaction::count())->toBe(0);
+});

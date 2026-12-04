@@ -69,11 +69,20 @@ class CategorizeTransaction
             return;
         }
 
+        $this->categorizeWithLlm($transaction);
+    }
+
+    /**
+     * Layer 2 alone. The eval (eval:categorize) calls it directly to measure the LLM without
+     * rules; without examples it is the zero-shot baseline.
+     */
+    public function categorizeWithLlm(Transaction $transaction, bool $withExamples = true): void
+    {
         $transaction->update(['embedding' => $this->embedder->embed($transaction->description_raw)]);
 
         // Money out is an expense, money in is income: the LLM only sees, and may only answer, matching categories.
         $categories = Category::where('type', $transaction->direction === 'out' ? 'expense' : 'income')->pluck('id', 'name');
-        $examples = $this->examples($transaction);
+        $examples = $withExamples ? $this->examples($transaction) : [];
         $result = $this->askLlm($transaction, $categories->keys()->all(), $examples);
 
         $transaction->update($result === null
