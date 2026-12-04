@@ -2,7 +2,7 @@
 
 namespace App\Tools;
 
-use App\Ai\SensitiveDataMasker;
+use App\Ai\UntrustedText;
 use App\Models\Bill;
 use App\Support\Money;
 
@@ -49,7 +49,6 @@ class OpenBills
         $open = Bill::where('status', 'open')
             ->when($args['due_before'] ?? null, fn ($q, $date) => $q->where('due_on', '<=', $date));
         $total = (int) (clone $open)->sum('amount_cents');
-        $masker = new SensitiveDataMasker;
 
         return [
             'count' => (clone $open)->count(),
@@ -58,7 +57,7 @@ class OpenBills
             'bills' => $open->orderBy('due_on')->orderBy('id')->limit(self::MAX_BILLS)->get()
                 ->map(fn (Bill $bill) => [
                     'id' => $bill->id,
-                    'counterparty' => $masker->mask($bill->counterparty),
+                    'counterparty' => UntrustedText::forModel($bill->counterparty),
                     'amount_cents' => $bill->amount_cents,
                     'formatted' => Money::format($bill->amount_cents),
                     'due_on' => $bill->due_on->toDateString(),

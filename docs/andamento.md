@@ -1,10 +1,13 @@
 ## Onde paramos
-- Cards #1 a #12 commitados (último: `218931c`). Card #13 pronto com as correções da revisão de segurança, falta commit. 470 testes verdes, todos sem LLM; pint limpo.
-- Chat (#13): `App\Ai\AskQuestion` (Prism, 4 ferramentas, máx. 4 passos, 512 tokens/passo, `num_ctx` 8192, timeout por requisição = min(`OLLAMA_CHAT_TIMEOUT`, 120/4) = 30 s, então no máximo 120 s por pergunta; listas para o modelo com até 20 linhas; ferramenta inventada pelo modelo é ignorada).
-- `App\Ai\Answer::unverifiedAmounts()`: todo "R$ x" do texto precisa existir num `formatted`/`*_formatted` das ferramentas (centavos, valor absoluto); senão a página mostra "Valor não confere com a fonte" e o comando imprime `Amount not in source`.
-- Ferramentas: descrições e contrapartes passam por `App\Ai\UntrustedText` (máscara, corte em 80, `[descrição suspeita]` com os marcadores do card 9); `open_bills` mascara a contraparte.
-- Página "Perguntas": `$answer` com `#[Locked]`, botão desabilitado durante a pergunta. Smoke `tests/smoke/13-chat.sh` verde contra o Ollama a frio (aquecimento + `OLLAMA_KEEP_ALIVE=30m`).
+- Cards #1 a #13 commitados. Card #14 (MCP) pronto, falta commit. 483 testes verdes, todos sem LLM; pint limpo.
+- `laravel/mcp` 1.3.0 fixo. Servidor local `balancete` só por stdio (`routes/ai.php`, `Mcp::local`); nenhuma rota HTTP.
+- `App\Mcp\BalanceteServer` expõe só ferramentas (sem resources nem prompts): um `App\Mcp\ToolAdapter` por ferramenta de `app/Tools`, com o mesmo nome, descrição e schema, anotado read-only, idempotente e não destrutivo.
+- Erro estruturado da ferramenta volta como `isError` com o mesmo JSON (`error`, `details`, `valid_options`); exceção vira erro genérico, com log só da classe. Sem log em `llm_calls`.
+- Limite de 20 linhas extraído para `App\Support\RowCap`, usado pelo chat e pelo MCP.
+- Smoke `tests/smoke/14-mcp.sh` verde (JSON-RPC por stdio, sem LLM).
+- Conectar no Claude Code: `claude mcp add balancete -- docker compose -f <caminho absoluto>/docker-compose.yml exec -T app php artisan mcp:start balancete`.
 
 ## Próximo passo
-- Conferir a página "Perguntas" na tela e commitar o #13 (com o ok do usuário).
-- Depois, card #14 (MCP) reutilizando as 4 ferramentas.
+- Commitar o #14 (com o ok do usuário) e rodar a revisão de segurança do card 14.
+- README: MCP por HTTP com token fica como próximo passo.
+- Depois, o próximo card do quadro.

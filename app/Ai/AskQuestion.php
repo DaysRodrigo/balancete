@@ -3,6 +3,7 @@
 namespace App\Ai;
 
 use App\Models\LlmCall;
+use App\Support\RowCap;
 use App\Tools\ListTransactions;
 use App\Tools\OpenBills;
 use App\Tools\SumByCategory;
@@ -36,13 +37,10 @@ class AskQuestion
     public const DEADLINE_SECONDS = 120;
 
     /** Rows per list the model sees: enough to answer, small enough for the context window. */
-    public const MAX_LIST_ROWS = 20;
+    public const MAX_LIST_ROWS = RowCap::MAX_ROWS;
 
     /** Ollama's default window is too small for the system prompt, 4 tool schemas and their results. */
     public const CONTEXT_TOKENS = 8192;
-
-    /** Result keys that hold lists of rows. */
-    private const LIST_KEYS = ['transactions', 'counterparties', 'bills'];
 
     public const EMPTY_ANSWER = 'Não consegui concluir a resposta. Tente reformular a pergunta.';
 
@@ -119,10 +117,7 @@ class AskQuestion
         $tools = [];
 
         foreach ([$this->sumByCategory, $this->listTransactions, $this->topCounterparties, $this->openBills] as $appTool) {
-            $schema = $appTool->parameters();
-            if (isset($schema['properties']['limit']['maximum'])) {
-                $schema['properties']['limit']['maximum'] = min($schema['properties']['limit']['maximum'], self::MAX_LIST_ROWS);
-            }
+            $schema = RowCap::schema($appTool->parameters());
             $tool = (new Tool)->as($appTool->name())->for($appTool->description());
 
             foreach ($schema['properties'] as $name => $property) {
@@ -132,16 +127,8 @@ class AskQuestion
             $tools[] = $tool
                 // Prism passes the model arguments as named arguments: the variadic keeps their names.
                 ->using(function (mixed ...$args) use ($appTool, &$calls): string {
-                    // Above the cap the call still runs, capped; anything else is left to the tool's validation.
-                    if (is_numeric($args['limit'] ?? null) && $args['limit'] > self::MAX_LIST_ROWS) {
-                        $args['limit'] = self::MAX_LIST_ROWS;
-                    }
-                    $result = $appTool->handle($args);
-                    foreach (self::LIST_KEYS as $key) {
-                        if (is_array($result[$key] ?? null)) {
-                            $result[$key] = array_slice($result[$key], 0, self::MAX_LIST_ROWS);
-                        }
-                    }
+                    $args = RowCap::arguments($args);
+                    $result = RowCap::result($appTool->handle($args));
                     $calls[] = ['name' => $appTool->name(), 'arguments' => $args, 'result' => $result];
 
                     return $this->json($result);
