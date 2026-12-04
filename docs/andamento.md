@@ -1,11 +1,10 @@
 ## Onde paramos
-- Cards #1 a #18 commitados. 641 testes verdes, todos sem LLM.
-- #18: `bills.direction` (in|out, padrão `out`), índices únicos em `reconciliations`, `ReconcileBills` (candidato = mesma direção, valor exato, ±3 dias; contraparte por palavras do nome da conta, limiar 0,6). Roda no fim do `ParseImport` e em "Conciliar agora"; "Contas" no Filament com "Conciliar manualmente".
-- Eval: `evals/dataset/bills.csv` + q16/q17 de `open_bills` (17 perguntas); conciliação fica fora do eval. Tabela do `evals/README.md` ainda é das 15 perguntas.
-- Smoke `tests/smoke/18-reconcile.sh` passou no ambiente real (sem Ollama).
-- Comparações em `evals/README.md`: few-shot 76%→94% no 3B; perguntas 3B 47% ferramenta / 27% valor. `qwen2.5:3b` segue padrão.
-- README (card 19) precisa citar: MCP stdio é para cliente local, `APP_DEBUG=false` fora de dev, MCP HTTP com token como próximo passo.
+- Cards #1 a #18 commitados; #19 (README) pronto, falta commit. 641 testes verdes, todos sem LLM.
+- `README.md` com todas as seções; GIF referenciado em `docs/demo.gif` (card 20).
+- Eval de perguntas com 17 (3B: ferramenta 59%, valor 35%; q16/q17 de contas certas). Tabelas em `README.md` e `evals/README.md`.
+- Serviço `worker` no compose (filas default e llm); smokes 05, 09 e 18 pausam o worker e religam no fim. Depois de mudar código: `docker compose restart worker`.
+- `qwen2.5:3b` segue padrão. Ponto fraco: totais vão para `list_transactions`.
 - O usuário vai revisar tudo no final (antes do #21): telas do Filament (Perguntas, detalhe da transação, Contas) e o código dos cards.
 
 ## Próximo passo
-- `scripts/board start 19`: README em inglês + Mermaid + tabela de evals (rodar antes as 17 perguntas no 3B para atualizar a tabela).
+- `scripts/board start 20`: GIF de 30-60 s (importar, ver categorizado, corrigir um, perguntar) em `docs/demo.gif`.

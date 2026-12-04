@@ -16,6 +16,23 @@ services:
       redis:
         condition: service_healthy
 
+  worker:
+    build:
+      context: .
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    image: balancete-app:dev
+    # Waits for the app container to install vendor/ and create .env, then runs both queues:
+    # "default" for imports, "llm" for categorization. Restart it after changing code.
+    command: sh -c 'until [ -f vendor/autoload.php ] && [ -f .env ]; do sleep 2; done; exec php artisan queue:work redis --queue=default,llm'
+    volumes:
+      - .:/var/www/html
+    depends_on:
+      app:
+        condition: service_started
+    restart: unless-stopped
+
   postgres:
     image: pgvector/pgvector:0.8.7-pg17-bookworm
     environment:

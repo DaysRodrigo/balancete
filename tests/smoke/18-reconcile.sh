@@ -10,6 +10,11 @@
 
 cd "$(dirname "$0")/../.." || exit 1
 
+# The compose worker would take the jobs this script runs by hand: pause it, resume it on exit.
+resume_worker() { docker compose start worker >/dev/null 2>&1; }
+docker compose stop worker >/dev/null 2>&1
+trap resume_worker EXIT
+
 fails=0
 run_id=$(date +%s)
 account="Smoke Bank 18 $run_id"
@@ -58,7 +63,7 @@ cleanup() {
 echo "Account used: \"$account\" (dev database, cleaned up at the end)"
 echo
 
-trap cleanup EXIT
+trap 'cleanup; resume_worker' EXIT
 
 # Two open payables: one with a single matching line, one with two equally good lines.
 sql "insert into bills (counterparty, amount_cents, due_on, direction, created_at, updated_at) values
@@ -108,7 +113,7 @@ check "a bill direction outside in/out is refused" \
     "$(sql "insert into bills (counterparty, amount_cents, due_on, direction) values ('$unique', 1, '2031-01-01', 'both')" >/dev/null 2>&1; sql "select count(*) from bills where counterparty = '$unique' and direction = 'both'")" "0"
 
 cleanup
-trap - EXIT
+trap resume_worker EXIT
 check "cleanup left no rows of this run" \
     "$(sql "select (select count(*) from bills where $bills_of_run) + (select count(*) from imports where account = '$account')")" "0"
 

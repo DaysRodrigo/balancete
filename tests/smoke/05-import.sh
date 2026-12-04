@@ -7,6 +7,11 @@
 
 cd "$(dirname "$0")/../.." || exit 1
 
+# The compose worker would take the jobs this script runs by hand: pause it, resume it on exit.
+resume_worker() { docker compose start worker >/dev/null 2>&1; }
+docker compose stop worker >/dev/null 2>&1
+trap resume_worker EXIT
+
 fails=0
 account="Smoke Bank $(date +%s)"
 csv="evals/dataset/history.csv"
