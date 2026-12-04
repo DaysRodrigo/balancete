@@ -5,21 +5,21 @@ use App\Models\Bill;
 use App\Tools\OpenBills;
 use Illuminate\Database\QueryException;
 
-function bill(string $counterparty, int $cents, string $dueOn, string $status = 'open'): Bill
+function bill(string $counterparty, int $cents, string $dueOn, string $status = 'open', string $direction = 'out'): Bill
 {
-    return Bill::create(['counterparty' => $counterparty, 'amount_cents' => $cents, 'due_on' => $dueOn, 'status' => $status]);
+    return Bill::create(['counterparty' => $counterparty, 'amount_cents' => $cents, 'due_on' => $dueOn, 'status' => $status, 'direction' => $direction]);
 }
 
 it('lists only open bills by due date', function () {
-    $late = bill('CEMIG', 21000, '2026-12-20');
+    $late = bill('CEMIG', 21000, '2026-12-20', direction: 'in');
     $soon = bill('VIVO FIBRA', 12990, '2026-12-10');
     bill('ALUGUEL', 350000, '2026-12-05', 'paid');
 
     $result = (new OpenBills)->handle([]);
 
     expect($result['bills'])->toBe([
-        ['id' => $soon->id, 'counterparty' => 'VIVO FIBRA', 'amount_cents' => 12990, 'formatted' => 'R$ 129,90', 'due_on' => '2026-12-10'],
-        ['id' => $late->id, 'counterparty' => 'CEMIG', 'amount_cents' => 21000, 'formatted' => 'R$ 210,00', 'due_on' => '2026-12-20'],
+        ['id' => $soon->id, 'counterparty' => 'VIVO FIBRA', 'direction' => 'out', 'amount_cents' => 12990, 'formatted' => 'R$ 129,90', 'due_on' => '2026-12-10'],
+        ['id' => $late->id, 'counterparty' => 'CEMIG', 'direction' => 'in', 'amount_cents' => 21000, 'formatted' => 'R$ 210,00', 'due_on' => '2026-12-20'],
     ])
         ->and($result['count'])->toBe(2)
         ->and($result['total_cents'])->toBe(33990)

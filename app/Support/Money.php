@@ -54,6 +54,19 @@ class Money
     }
 
     /**
+     * Reais as a person types them in a pt-BR form ("1.234,56", "1234,5", "R$ 129,90") to cents.
+     * A dot is only ever a thousands separator, so "12.50" is rejected, not guessed.
+     */
+    public static function typedReaisToCents(string $typed): ?int
+    {
+        if (! preg_match('/^(?:R\$ ?)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/', trim($typed), $match)) {
+            return null;
+        }
+
+        return self::reaisToCents(str_replace('.', '', $match[1]).(isset($match[2]) ? '.'.$match[2] : ''));
+    }
+
+    /**
      * Every BRL amount written in a text, as written, in order.
      *
      * @return list<string>

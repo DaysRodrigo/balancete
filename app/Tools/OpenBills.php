@@ -20,8 +20,8 @@ class OpenBills
 
     public function description(): string
     {
-        return 'List the open bills (not yet paid), soonest due first, with id, counterparty, amount in cents and formatted in BRL, '
-            .'and due date, plus their count and total.';
+        return 'List the open bills (not yet paid), soonest due first, with id, counterparty, direction (out = to pay, in = to receive), '
+            .'amount in cents and formatted in BRL, and due date, plus their count and total.';
     }
 
     /** @return array<string, mixed> */
@@ -58,6 +58,7 @@ class OpenBills
                 ->map(fn (Bill $bill) => [
                     'id' => $bill->id,
                     'counterparty' => UntrustedText::forModel($bill->counterparty),
+                    'direction' => $bill->direction,
                     'amount_cents' => $bill->amount_cents,
                     'formatted' => Money::format($bill->amount_cents),
                     'due_on' => $bill->due_on->toDateString(),

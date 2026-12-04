@@ -103,5 +103,19 @@
         "expected_tool": "top_counterparties",
         "expected_cents": 2401224,
         "reference_arguments": {"from": "2026-07-01", "to": "2026-12-31", "direction": "in"}
+    },
+    {
+        "id": "q16",
+        "question": "Quanto somam as contas em aberto que vencem até o fim deste ano?",
+        "expected_tool": "open_bills",
+        "expected_cents": 51780,
+        "reference_arguments": {"due_before": "2026-12-31"}
+    },
+    {
+        "id": "q17",
+        "question": "Quanto somam as contas em aberto que vencem até 5 de janeiro de 2027?",
+        "expected_tool": "open_bills",
+        "expected_cents": 451780,
+        "reference_arguments": {"due_before": "2027-01-05"}
     }
 ]

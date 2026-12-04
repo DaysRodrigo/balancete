@@ -89,3 +89,31 @@ it('finds every BRL amount written in a text', function () {
     expect(Money::brlAmountsIn('Gastou R$1.234,56, recebeu -R$ 10,00 e R$ 7. Total: R$ 0,00.'))
         ->toBe(['R$1.234,56', '-R$ 10,00', 'R$ 7', 'R$ 0,00']);
 });
+
+it('reads reais typed in Brazilian format as cents, without floats', function (string $typed, int $cents) {
+    expect(Money::typedReaisToCents($typed))->toBe($cents);
+})->with([
+    ['1.234,56', 123456],
+    ['1234,56', 123456],
+    ['1234,5', 123450],
+    ['1234', 123400],
+    ['0,05', 5],
+    [' 129,90 ', 12990],
+    ['R$ 1.234,56', 123456],
+    ['R$129,90', 12990],
+    ['1.000.000', 100000000],
+    ['9.999.999.999.999,99', 999999999999999],
+]);
+
+it('rejects typed reais that are not in Brazilian format', function (string $typed) {
+    expect(Money::typedReaisToCents($typed))->toBeNull();
+})->with([
+    'dot decimal' => ['12.50'],
+    'bad thousands' => ['1.23,00'],
+    '3 decimals' => ['1,234'],
+    'negative' => ['-5,00'],
+    'letters' => ['12a'],
+    'empty' => [''],
+    'only symbol' => ['R$'],
+    'too many digits' => ['99999999999999'],
+]);

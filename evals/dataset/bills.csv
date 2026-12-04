@@ -1,0 +1,6 @@
+counterparty;amount_cents;due_on;direction;status
+VIVO FIBRA;12990;2026-12-20;out;open
+ENEL SP;38790;2026-12-28;out;open
+CONTABILIDADE EXEMPLO;90000;2026-12-15;out;paid
+IMOBILIARIA CENTRO;400000;2027-01-05;out;open
+CLIENTE ALFA COMERCIO;250000;2027-01-10;in;open

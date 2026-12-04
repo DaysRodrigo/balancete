@@ -2,7 +2,9 @@
 
 use App\Actions\LoadEvalDataset;
 use App\Console\Commands\EvalQuestionsCommand;
+use App\Models\Bill;
 use App\Tools\ListTransactions;
+use App\Tools\OpenBills;
 use App\Tools\SumByCategory;
 use App\Tools\TopCounterparties;
 use Database\Seeders\CategorySeeder;
@@ -13,6 +15,7 @@ use Database\Seeders\CategorySeeder;
  * - sum_by_category with "category": total_cents; without it: money_in_cents or money_out_cents.
  * - list_transactions: the largest amount_cents among the listed transactions.
  * - top_counterparties: total_cents of the first (top) counterparty.
+ * - open_bills: total_cents (the bills of evals/dataset/bills.csv).
  */
 
 const QUESTIONS_JSON = __DIR__.'/../../../evals/questions.json';
@@ -28,15 +31,17 @@ beforeEach(function () {
     $load = app(LoadEvalDataset::class);
     $load->handle(base_path('evals/dataset/history.csv'), EvalQuestionsCommand::HISTORY_ACCOUNT, asHistory: true, embed: false);
     $load->handle(base_path('evals/dataset/test.csv'), EvalQuestionsCommand::TEST_ACCOUNT, asHistory: true, embed: false);
+    $load->bills(base_path('evals/dataset/bills.csv'));
 });
 
-it('has 15 questions with unique ids, one per transaction tool at least', function () {
+it('has 17 questions with unique ids, one per tool at least', function () {
     $questions = evalQuestions();
     $tools = array_count_values(array_column($questions, 'expected_tool'));
 
-    expect($questions)->toHaveCount(15)
-        ->and(array_unique(array_column($questions, 'id')))->toHaveCount(15)
-        ->and(array_keys($tools))->toEqualCanonicalizing(['sum_by_category', 'list_transactions', 'top_counterparties']);
+    expect($questions)->toHaveCount(17)
+        ->and(array_unique(array_column($questions, 'id')))->toHaveCount(17)
+        ->and(array_keys($tools))->toEqualCanonicalizing(['sum_by_category', 'list_transactions', 'top_counterparties', 'open_bills'])
+        ->and($tools['open_bills'])->toBe(2);
 
     foreach ($questions as $question) {
         expect($question)->toHaveKeys(['id', 'question', 'expected_tool', 'expected_cents', 'reference_arguments'])
@@ -50,6 +55,7 @@ it('finds the expected cents in the expected tool result', function (array $ques
         'sum_by_category' => new SumByCategory,
         'list_transactions' => new ListTransactions,
         'top_counterparties' => new TopCounterparties,
+        'open_bills' => new OpenBills,
     };
 
     $result = $tool->handle($question['reference_arguments']);
@@ -61,6 +67,16 @@ it('finds the expected cents in the expected tool result', function (array $ques
             : [$result['money_in_cents'], $result['money_out_cents']],
         'list_transactions' => [max(array_column($result['transactions'], 'amount_cents'))],
         'top_counterparties' => [$result['counterparties'][0]['total_cents']],
+        'open_bills' => [$result['total_cents']],
     };
     expect($found)->toContain($question['expected_cents']);
 })->with(fn () => array_combine(array_column(evalQuestions(), 'id'), array_map(fn ($q) => [$q], evalQuestions())));
+
+it('mixes open and paid bills, both directions, due before and after the eval today', function () {
+    $bills = Bill::all();
+
+    expect($bills->pluck('status')->unique()->sort()->values()->all())->toBe(['open', 'paid'])
+        ->and($bills->pluck('direction')->unique()->sort()->values()->all())->toBe(['in', 'out'])
+        ->and($bills->contains(fn ($bill) => $bill->due_on->toDateString() <= '2026-12-31'))->toBeTrue()
+        ->and($bills->contains(fn ($bill) => $bill->due_on->toDateString() > '2026-12-31'))->toBeTrue();
+});

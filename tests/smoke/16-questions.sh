@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Smoke test for card #16: eval:questions with the real Ollama, on the 15 questions.
+# Smoke test for card #16: eval:questions with the real Ollama, on the 17 questions.
 # Run from the repo root on the host: bash tests/smoke/16-questions.sh
 # Needs the stack up and the chat model pulled. Uses the fake dataset only.
-# Takes a few minutes on CPU (15 questions, up to 4 chat steps each).
+# Takes a few minutes on CPU (17 questions, up to 4 chat steps each).
 # The eval rolls its own data back: the database must end exactly as it started.
 # The run IS appended to today's evals/results/<date>.json on purpose: it is a real result.
 
@@ -73,7 +73,7 @@ eval_name=$(field "$file" eval)
 count=$(field "$file" question_count)
 today_frozen=$(field "$file" today)
 check "last run: eval" "$eval_name" '"questions"' "$([ "$eval_name" = '"questions"' ] && echo yes)"
-check "last run: question_count" "$count" "15" "$([ "$count" = 15 ] && echo yes)"
+check "last run: question_count" "$count" "17" "$([ "$count" = 17 ] && echo yes)"
 check "last run: frozen today" "$today_frozen" '"2026-12-31"' "$([ "$today_frozen" = '"2026-12-31"' ] && echo yes)"
 for metric in tool_accuracy value_accuracy both_accuracy; do
     value=$(field "$file" $metric)

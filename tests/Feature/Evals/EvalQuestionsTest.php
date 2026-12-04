@@ -1,6 +1,7 @@
 <?php
 
 use App\Ai\Embedder;
+use App\Models\Bill;
 use App\Models\Category;
 use App\Models\Import;
 use App\Models\LlmCall;
@@ -22,6 +23,7 @@ beforeEach(function () {
 /**
  * A small labeled dataset: Alimentação in September 2026 is R$ 30,50 (history 10,00 +
  * 20,50) and the only sale is R$ 100,00 (test.csv: both files are loaded labeled).
+ * Open bills due by 2026-12-31: only ENEL SP, R$ 387,90.
  */
 function questionsDataset(): string
 {
@@ -32,6 +34,10 @@ function questionsDataset(): string
         ."02/09/2026;RESTAURANTE VIEIRA SUSHI;-20,50;Alimentação\n");
     file_put_contents("$dir/test.csv", STATEMENT_HEADER
         ."03/09/2026;CIELO VENDAS CREDITO;100,00;Vendas\n");
+    file_put_contents("$dir/bills.csv", "counterparty;amount_cents;due_on;direction;status\n"
+        ."ENEL SP;38790;2026-12-28;out;open\n"
+        ."CLIENTE ALFA;250000;2027-01-10;in;open\n"
+        ."CONTABILIDADE EXEMPLO;90000;2026-12-15;out;paid\n");
 
     return $dir;
 }
@@ -253,7 +259,7 @@ it('rejects invalid options and question files', function (array $options) {
     'missing questions file' => fn () => ['--questions' => '/nonexistent/questions.json'],
     'invalid json' => fn () => ['--questions' => tempCsv('{not json', 'q.json')],
     'empty list' => fn () => ['--questions' => questionsFile([])],
-    'bills tool' => fn () => ['--questions' => questionsFile([question('q1', 'open_bills', 100)])],
+    'unknown tool' => fn () => ['--questions' => questionsFile([question('q1', 'pay_bills', 100)])],
     'cents as float' => fn () => ['--questions' => questionsFile([[...question('q1', 'sum_by_category', 1), 'expected_cents' => 30.5]])],
     'negative cents' => fn () => ['--questions' => questionsFile([question('q1', 'sum_by_category', -100)])],
     'blank question' => fn () => ['--questions' => questionsFile([[...question('q1', 'sum_by_category', 1), 'question' => ' ']])],
@@ -263,6 +269,45 @@ it('rejects invalid options and question files', function (array $options) {
 it('never echoes a question in an error', function () {
     $this->artisan('eval:questions', [
         '--results' => $this->results, '--dataset' => $this->dataset,
-        '--questions' => questionsFile([[...question('q1', 'open_bills', 1), 'question' => 'CPF 123.456.789-00']]),
+        '--questions' => questionsFile([[...question('q1', 'pay_bills', 1), 'question' => 'CPF 123.456.789-00']]),
     ])->doesntExpectOutputToContain('123.456.789-00')->assertFailed();
 });
+
+it('scores open_bills questions on the bills of bills.csv only, and rolls them back', function () {
+    $outside = Bill::create(['counterparty' => 'CONTA FORA', 'amount_cents' => 777, 'due_on' => '2026-12-01']);
+    fakeOllamaChat([ollamaToolCall('open_bills', ['due_before' => '2026-12-31']), ollamaText('Você tem R$ 387,90 em aberto.')]);
+
+    $run = runQuestions([question('q1', 'open_bills', 38790, ['due_before' => '2026-12-31'])])[0];
+
+    expect($run['questions'][0])->toMatchArray(['tools' => ['open_bills'], 'tool_ok' => true, 'value_ok' => true])
+        ->and(Bill::pluck('id')->all())->toBe([$outside->id]);
+});
+
+it('fails without bills.csv in the dataset', function () {
+    unlink("{$this->dataset}/bills.csv");
+
+    $this->artisan('eval:questions', [
+        '--dataset' => $this->dataset, '--results' => $this->results,
+        '--questions' => questionsFile([question('q1', 'sum_by_category', 3050)]),
+    ])->assertFailed();
+});
+
+it('fails on an invalid bill row, naming only the line', function (string $row) {
+    file_put_contents("{$this->dataset}/bills.csv", "counterparty;amount_cents;due_on;direction;status\n$row\n");
+    $before = [Transaction::count(), Bill::count()];
+
+    $this->artisan('eval:questions', [
+        '--dataset' => $this->dataset, '--results' => $this->results,
+        '--questions' => questionsFile([question('q1', 'sum_by_category', 3050)]),
+    ])->expectsOutputToContain('Invalid bill at line 2')->doesntExpectOutputToContain('SEGREDO')->assertFailed();
+
+    expect([Transaction::count(), Bill::count()])->toBe($before);
+})->with([
+    'cents with comma' => ['SEGREDO;387,90;2026-12-28;out;open'],
+    'zero cents' => ['SEGREDO;0;2026-12-28;out;open'],
+    'bad date' => ['SEGREDO;100;28/12/2026;out;open'],
+    'bad direction' => ['SEGREDO;100;2026-12-28;both;open'],
+    'bad status' => ['SEGREDO;100;2026-12-28;out;late'],
+    'missing column' => ['SEGREDO;100;2026-12-28;out'],
+    'blank counterparty' => [' ;100;2026-12-28;out;open'],
+]);

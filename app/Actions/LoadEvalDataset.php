@@ -4,10 +4,13 @@ namespace App\Actions;
 
 use App\Ai\Embedder;
 use App\Jobs\ParseImport;
+use App\Models\Bill;
 use App\Models\Category;
 use App\Models\Import;
 use App\Models\Transaction;
+use Illuminate\Support\Facades\Validator;
 use RuntimeException;
+use SplFileObject;
 
 /**
  * Loads an eval dataset (data;descricao;valor;categoria) through the import parser, under
@@ -79,5 +82,52 @@ class LoadEvalDataset
         }
 
         return $loaded;
+    }
+
+    public const BILL_COLUMNS = ['counterparty', 'amount_cents', 'due_on', 'direction', 'status'];
+
+    /**
+     * Loads the eval bills (counterparty;amount_cents;due_on;direction;status), our own fixture
+     * in the columns of the model. Errors carry only the line number.
+     *
+     * @return int how many bills were created
+     */
+    public function bills(string $path): int
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new RuntimeException("Dataset file not found: {$path}");
+        }
+
+        $file = new SplFileObject($path);
+        $file->setFlags(SplFileObject::READ_CSV | SplFileObject::READ_AHEAD | SplFileObject::SKIP_EMPTY | SplFileObject::DROP_NEW_LINE);
+        $file->setCsvControl(';', '"', '');
+
+        $bills = [];
+        foreach ($file as $index => $row) {
+            $line = $index + 1;
+            if ($line === 1 || $row === [null] || $row === false) {
+                continue;
+            }
+
+            $bill = count($row) === count(self::BILL_COLUMNS) ? array_combine(self::BILL_COLUMNS, array_map('trim', $row)) : [];
+            $valid = $bill !== [] && Validator::make($bill, [
+                'counterparty' => ['required', 'string', 'max:255'],
+                'amount_cents' => ['required', 'regex:/^[1-9]\d{0,17}$/'],
+                'due_on' => ['required', 'date_format:Y-m-d'],
+                'direction' => ['required', 'in:in,out'],
+                'status' => ['required', 'in:open,paid'],
+            ])->passes();
+
+            if (! $valid) {
+                throw new RuntimeException("Invalid bill at line {$line} of {$path}.");
+            }
+            $bills[] = [...$bill, 'amount_cents' => (int) $bill['amount_cents']];
+        }
+
+        foreach ($bills as $bill) {
+            Bill::create($bill);
+        }
+
+        return count($bills);
     }
 }

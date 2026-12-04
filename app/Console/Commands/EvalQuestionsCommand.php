@@ -5,10 +5,12 @@ namespace App\Console\Commands;
 use App\Actions\LoadEvalDataset;
 use App\Ai\Answer;
 use App\Ai\AskQuestion;
+use App\Models\Bill;
 use App\Models\LlmCall;
 use App\Models\Transaction;
 use App\Support\Money;
 use App\Tools\ListTransactions;
+use App\Tools\OpenBills;
 use App\Tools\SumByCategory;
 use App\Tools\TopCounterparties;
 use Illuminate\Console\Command;
@@ -23,7 +25,8 @@ use Throwable;
  *
  * Everything runs inside one database transaction that is always rolled back: every
  * transaction already in the database is deleted for the run, so the tools see only the
- * dataset (history.csv and test.csv, both labeled "user", no embeddings), and the clock
+ * dataset (history.csv and test.csv, both labeled "user", no embeddings; bills.csv for
+ * the bills, which replace the existing ones the same way), and the clock
  * is frozen on TODAY so relative periods ("este mês") have one meaning.
  *
  * Only ids, tool names, flags, cents and latencies reach the results file, never the
@@ -39,7 +42,7 @@ class EvalQuestionsCommand extends Command
 
     protected $signature = 'eval:questions
         {--model= : Chat model for this run only (default: services.ollama.chat_model)}
-        {--dataset= : Directory with history.csv and test.csv (default: evals/dataset)}
+        {--dataset= : Directory with history.csv, test.csv and bills.csv (default: evals/dataset)}
         {--questions= : JSON file with the questions (default: evals/questions.json)}
         {--results= : Directory of the daily results file (default: evals/results)}';
 
@@ -53,7 +56,7 @@ class EvalQuestionsCommand extends Command
         if ($model === '') {
             return $this->abort('--model cannot be empty.');
         }
-        foreach (['history.csv', 'test.csv'] as $file) {
+        foreach (['history.csv', 'test.csv', 'bills.csv'] as $file) {
             if (! is_file("$dataset/$file")) {
                 return $this->abort("Missing $dataset/$file.");
             }
@@ -103,7 +106,7 @@ class EvalQuestionsCommand extends Command
             throw new RuntimeException('The questions file must be a non-empty JSON list.');
         }
 
-        $tools = [(new SumByCategory)->name(), (new ListTransactions)->name(), (new TopCounterparties)->name()];
+        $tools = [(new SumByCategory)->name(), (new ListTransactions)->name(), (new TopCounterparties)->name(), (new OpenBills)->name()];
         $ids = [];
         foreach ($questions as $index => $question) {
             $valid = is_array($question)
@@ -130,9 +133,15 @@ class EvalQuestionsCommand extends Command
         if ($hidden > 0) {
             $this->line("$hidden transactions already in the database left out of the run.");
         }
+        $hiddenBills = Bill::query()->delete();
+        if ($hiddenBills > 0) {
+            $this->line("$hiddenBills bills already in the database left out of the run.");
+        }
 
         $load->handle("$dataset/history.csv", self::HISTORY_ACCOUNT, asHistory: true, embed: false);
         $load->handle("$dataset/test.csv", self::TEST_ACCOUNT, asHistory: true, embed: false);
+        // Loaded with their status as written, never reconciled: the open_bills answers stay fixed.
+        $load->bills("$dataset/bills.csv");
 
         Carbon::setTestNow(Carbon::parse(self::TODAY));
         $lastCallBefore = LlmCall::max('id') ?? 0;

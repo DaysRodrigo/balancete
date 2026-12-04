@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\ReconcileBills;
 use App\Models\Import;
 use App\Models\Transaction;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,7 +32,8 @@ use Throwable;
  * with "=", "+", "-" or "@" are kept as-is; any future spreadsheet export must
  * escape them. Errors never carry row content (it may hold personal data).
  *
- * After the commit, the new transactions go to CategorizeBatch in chunks.
+ * After the commit, the new transactions go to CategorizeBatch in chunks and the open
+ * bills are reconciled (ReconcileBills).
  */
 class ParseImport implements ShouldQueue
 {
@@ -93,6 +95,14 @@ class ParseImport implements ShouldQueue
         } catch (Throwable $e) {
             // The rows are committed and the import is done; what was not dispatched shows up as uncategorized.
             Log::error('Categorization dispatch failed', ['import_id' => $this->import->id, 'exception' => $e::class]);
+        }
+
+        try {
+            // Needs only amounts, dates and descriptions, not categories: it does not wait for the LLM.
+            app(ReconcileBills::class)->handle();
+        } catch (Throwable $e) {
+            // The import stays done; "Conciliar agora" runs it again.
+            Log::error('Reconciliation failed', ['import_id' => $this->import->id, 'exception' => $e::class]);
         }
     }
 

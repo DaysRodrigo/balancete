@@ -4,7 +4,7 @@ Two evals run against fake data, inside a database transaction that is always ro
 Raw runs live in `results/YYYY-MM-DD.json`.
 
 - `php artisan eval:categorize --model=X --fewshot=on|off`: layer 2 of the categorization (nearest labeled neighbors + LLM, no rules) on the 50 rows of `dataset/test.csv`, with the 150 rows of `dataset/history.csv` as labeled memory.
-- `php artisan eval:questions --model=X`: the 15 questions in `questions.json`, answered through the chat's tool calling. "Right tool" means the expected tool ran without an error. "Right value" means the expected amount is in the answer text and came from a tool result.
+- `php artisan eval:questions --model=X`: the 17 questions in `questions.json` (15 on transactions, 2 on the bills of `dataset/bills.csv`), answered through the chat's tool calling. "Right tool" means the expected tool ran without an error. "Right value" means the expected amount is in the answer text and came from a tool result.
 
 Hardware: CPU only (WSL, no GPU), Ollama. The app limits each LLM request to 30 s. A request that hits the limit counts as wrong.
 
