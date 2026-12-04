@@ -1,13 +1,14 @@
 ## Onde paramos
-- Cards #1 a #14 commitados. Card #15 (evals da categorização) pronto, falta commit. 509 testes verdes, todos sem LLM; pint limpo.
-- `php artisan eval:categorize --model=X --fewshot=on|off` mede só a camada 2 (`CategorizeTransaction::categorizeWithLlm`, sem regras) numa transação sempre desfeita: history.csv entra como `user` com embedding, test.csv é categorizado linha a linha, métricas lidas antes do rollback (inclusive `llm_calls`).
-- Rótulos `user`/`rule` já existentes no banco ficam fora da busca de vizinhos durante a execução, para o resultado depender só do dataset.
-- Métricas: acerto geral e por categoria, 5 confusões, Revisar x aceitas direto (com acerto de cada), tokens e latência das chamadas `categorize`. Sem categoria conta como erro ("Sem categoria").
-- Resultado acrescentado em `evals/results/AAAA-MM-DD.json` (lista de execuções; erros só com linha, categorias e confiança, nunca descrição).
-- `php artisan balancete:seed-history` carrega o history.csv no banco de dev (conta "Histórico (evals)"), idempotente pelo fingerprint; completa embeddings faltantes.
-- Leitura do CSV reaproveitada de `ParseImport::parse()` via `App\Actions\LoadEvalDataset`.
+- Cards #1 a #16 commitados. 548 testes verdes, todos sem LLM; pint limpo.
+- Primeira execução real (`qwen2.5:3b`, 04/12): ferramenta 47%, valor 27%. Somas vão quase todas para `list_transactions`; q08/q09 sem ferramenta. Detalhe em `evals/results/2026-12-04.json`.
+- `eval:questions --model=X` numa transação desfeita: apaga as transações do banco só dentro dela, carrega history.csv e test.csv rotulados `user` sem embeddings, relógio fixo em 2026-12-31 (só durante as perguntas).
+- 15 perguntas em `evals/questions.json` (7 sum_by_category, 4 list_transactions, 4 top_counterparties); gabarito conferido por `tests/Feature/Evals/QuestionsAnswerKeyTest.php` chamando as ferramentas.
+- Métricas: ferramenta certa (chamada sem erro), valor certo (no texto e vindo de ferramenta), ambos; tokens/latência das `llm_calls` "chat". JSON do dia com `"eval": "questions"`, sem texto de pergunta ou resposta.
+- Evals (#15): `qwen2.5:3b` com few-shot 94% (sem: 76%), em `evals/results/2026-12-03.json`.
+- App em `America/Sao_Paulo` (`APP_TIMEZONE`). Ollama com `OLLAMA_KEEP_ALIVE=30m`.
+- README (card 19) precisa citar: MCP stdio é para cliente local, `APP_DEBUG=false` fora de dev, MCP HTTP com token como próximo passo.
+- Conferência visual do Filament (Perguntas, detalhe da transação) pendente com o usuário.
 
 ## Próximo passo
-- Rodar `bash tests/smoke/15-eval.sh` (alguns minutos; grava 2 execuções reais no JSON do dia) e commitar o #15 com o ok do usuário.
-- Com os números, calibrar `review_threshold` e preparar a tabela do README (sem/com exemplos, 2 modelos).
-- Depois, o próximo card do quadro.
+- `scripts/board start 17`: comparações (2 modelos, com/sem few-shot) nos dois evals; ver se o 7B escolhe melhor a ferramenta de soma.
+- Calibrar `review_threshold` com os números.

@@ -1,0 +1,107 @@
+[
+    {
+        "id": "q01",
+        "question": "Quanto gastei com alimentação em setembro de 2026?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 101747,
+        "reference_arguments": {"from": "2026-09-01", "to": "2026-09-30", "category": "Alimentação"}
+    },
+    {
+        "id": "q02",
+        "question": "Quanto paguei de impostos neste trimestre?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 586808,
+        "reference_arguments": {"from": "2026-10-01", "to": "2026-12-31", "category": "Impostos"}
+    },
+    {
+        "id": "q03",
+        "question": "Quanto recebi de vendas em novembro de 2026?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 3141571,
+        "reference_arguments": {"from": "2026-11-01", "to": "2026-11-30", "category": "Vendas"}
+    },
+    {
+        "id": "q04",
+        "question": "Quanto gastei com transporte no segundo semestre de 2026?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 141849,
+        "reference_arguments": {"from": "2026-07-01", "to": "2026-12-31", "category": "Transporte"}
+    },
+    {
+        "id": "q05",
+        "question": "Quanto paguei a fornecedores no mês passado?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 2501986,
+        "reference_arguments": {"from": "2026-11-01", "to": "2026-11-30", "category": "Fornecedores"}
+    },
+    {
+        "id": "q06",
+        "question": "Qual foi o total de saídas da conta em agosto de 2026?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 2850867,
+        "reference_arguments": {"from": "2026-08-01", "to": "2026-08-31"}
+    },
+    {
+        "id": "q07",
+        "question": "Quanto dinheiro entrou na conta este mês?",
+        "expected_tool": "sum_by_category",
+        "expected_cents": 3608024,
+        "reference_arguments": {"from": "2026-12-01", "to": "2026-12-31"}
+    },
+    {
+        "id": "q08",
+        "question": "Qual foi o valor da maior compra na Amazon em novembro de 2026?",
+        "expected_tool": "list_transactions",
+        "expected_cents": 61923,
+        "reference_arguments": {"from": "2026-11-01", "to": "2026-11-30", "counterparty": "amazon"}
+    },
+    {
+        "id": "q09",
+        "question": "Qual foi o valor da última corrida de Uber?",
+        "expected_tool": "list_transactions",
+        "expected_cents": 5236,
+        "reference_arguments": {"counterparty": "uber", "limit": 1}
+    },
+    {
+        "id": "q10",
+        "question": "Qual foi o maior PIX recebido em julho de 2026?",
+        "expected_tool": "list_transactions",
+        "expected_cents": 465318,
+        "reference_arguments": {"from": "2026-07-01", "to": "2026-07-31", "counterparty": "pix recebido", "direction": "in"}
+    },
+    {
+        "id": "q11",
+        "question": "Qual foi o maior recebimento da Cielo em dezembro de 2026?",
+        "expected_tool": "list_transactions",
+        "expected_cents": 332042,
+        "reference_arguments": {"from": "2026-12-01", "to": "2026-12-31", "counterparty": "cielo"}
+    },
+    {
+        "id": "q12",
+        "question": "Para quem eu mais paguei em setembro de 2026, e quanto ao todo?",
+        "expected_tool": "top_counterparties",
+        "expected_cents": 535880,
+        "reference_arguments": {"from": "2026-09-01", "to": "2026-09-30", "direction": "out"}
+    },
+    {
+        "id": "q13",
+        "question": "De quem eu mais recebi dinheiro em novembro de 2026, e quanto ao todo?",
+        "expected_tool": "top_counterparties",
+        "expected_cents": 895462,
+        "reference_arguments": {"from": "2026-11-01", "to": "2026-11-30", "direction": "in"}
+    },
+    {
+        "id": "q14",
+        "question": "Para quem eu mais paguei neste trimestre, e quanto ao todo?",
+        "expected_tool": "top_counterparties",
+        "expected_cents": 1200000,
+        "reference_arguments": {"from": "2026-10-01", "to": "2026-12-31", "direction": "out"}
+    },
+    {
+        "id": "q15",
+        "question": "De quem eu mais recebi dinheiro no segundo semestre de 2026, e quanto ao todo?",
+        "expected_tool": "top_counterparties",
+        "expected_cents": 2401224,
+        "reference_arguments": {"from": "2026-07-01", "to": "2026-12-31", "direction": "in"}
+    }
+]

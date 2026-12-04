@@ -15,7 +15,8 @@ use RuntimeException;
  *
  * As history, every row is labeled by "user" with its categoria and embedded the way the
  * import pipeline does (the Embedder masks the text). As test, rows go in unlabeled; the
- * categoria is only returned, for the eval to compare against.
+ * categoria is only returned, for the eval to compare against. Without $embed, labeled rows
+ * skip the embedding (an eval that never searches neighbors needs no Embedder call).
  */
 class LoadEvalDataset
 {
@@ -24,7 +25,7 @@ class LoadEvalDataset
     public function __construct(private Embedder $embedder) {}
 
     /** @return list<array{line: int, category: string, transaction: Transaction}> in file order */
-    public function handle(string $path, string $account, bool $asHistory): array
+    public function handle(string $path, string $account, bool $asHistory, bool $embed = true): array
     {
         if (! is_file($path) || ! is_readable($path)) {
             throw new RuntimeException("Dataset file not found: {$path}");
@@ -70,7 +71,7 @@ class LoadEvalDataset
             $transaction = $stored[$row['insert']['fingerprint']];
 
             // Also completes what an earlier run left without an embedding (Ollama down midway).
-            if ($asHistory && $transaction->embedding === null) {
+            if ($asHistory && $embed && $transaction->embedding === null) {
                 $transaction->update(['embedding' => $this->embedder->embed($transaction->description_raw)]);
             }
 

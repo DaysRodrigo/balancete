@@ -1,0 +1,208 @@
+[
+    {
+        "eval": "questions",
+        "ran_at": "2026-12-04T00:10:28-03:00",
+        "model": "qwen2.5:3b",
+        "today": "2026-12-31",
+        "question_count": 15,
+        "tool_correct": 7,
+        "tool_accuracy": 0.4667,
+        "value_correct": 4,
+        "value_accuracy": 0.2667,
+        "both_correct": 4,
+        "both_accuracy": 0.2667,
+        "llm": {
+            "calls": 15,
+            "failed_calls": 0,
+            "prompt_tokens": 10142,
+            "completion_tokens": 1700,
+            "total_tokens": 11842,
+            "mean_tokens_per_question": 789.5,
+            "mean_latency_ms_per_question": 16612
+        },
+        "questions": [
+            {
+                "id": "q01",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    141770
+                ],
+                "latency_ms": 29374
+            },
+            {
+                "id": "q02",
+                "tools": [
+                    "sum_by_category"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 6933
+            },
+            {
+                "id": "q03",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    4149305
+                ],
+                "latency_ms": 19566
+            },
+            {
+                "id": "q04",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    183100
+                ],
+                "latency_ms": 17518
+            },
+            {
+                "id": "q05",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    2354400
+                ],
+                "latency_ms": 17526
+            },
+            {
+                "id": "q06",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    526592
+                ],
+                "latency_ms": 21324
+            },
+            {
+                "id": "q07",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    2189995
+                ],
+                "latency_ms": 20518
+            },
+            {
+                "id": "q08",
+                "tools": [],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 1857
+            },
+            {
+                "id": "q09",
+                "tools": [],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 3014
+            },
+            {
+                "id": "q10",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    465318
+                ],
+                "latency_ms": 17973
+            },
+            {
+                "id": "q11",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    295365
+                ],
+                "latency_ms": 10429
+            },
+            {
+                "id": "q12",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    535880,
+                    435903,
+                    400000,
+                    356856,
+                    304880,
+                    2127119
+                ],
+                "latency_ms": 24257
+            },
+            {
+                "id": "q13",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    895462,
+                    881114,
+                    456657
+                ],
+                "latency_ms": 14861
+            },
+            {
+                "id": "q14",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    2400000,
+                    1024481,
+                    606665,
+                    593931,
+                    535880,
+                    4660376
+                ],
+                "latency_ms": 31991
+            },
+            {
+                "id": "q15",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    2401224
+                ],
+                "latency_ms": 12077
+            }
+        ]
+    }
+]
