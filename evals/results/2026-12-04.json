@@ -204,5 +204,605 @@
                 "latency_ms": 12077
             }
         ]
+    },
+    {
+        "ran_at": "2026-12-04T00:34:49-03:00",
+        "model": "qwen2.5:7b",
+        "fewshot": true,
+        "review_threshold": 0.7,
+        "history_count": 150,
+        "test_count": 50,
+        "count": 50,
+        "correct": 42,
+        "accuracy": 0.84,
+        "per_category": [
+            {
+                "category": "Alimentação",
+                "count": 9,
+                "correct": 8,
+                "accuracy": 0.8889
+            },
+            {
+                "category": "Aluguel",
+                "count": 2,
+                "correct": 1,
+                "accuracy": 0.5
+            },
+            {
+                "category": "Energia",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Fornecedores",
+                "count": 7,
+                "correct": 6,
+                "accuracy": 0.8571
+            },
+            {
+                "category": "Impostos",
+                "count": 3,
+                "correct": 3,
+                "accuracy": 1
+            },
+            {
+                "category": "Outras despesas",
+                "count": 6,
+                "correct": 4,
+                "accuracy": 0.6667
+            },
+            {
+                "category": "Outras receitas",
+                "count": 2,
+                "correct": 2,
+                "accuracy": 1
+            },
+            {
+                "category": "Tarifas bancárias",
+                "count": 3,
+                "correct": 3,
+                "accuracy": 1
+            },
+            {
+                "category": "Telecom",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Transporte",
+                "count": 5,
+                "correct": 2,
+                "accuracy": 0.4
+            },
+            {
+                "category": "Vendas",
+                "count": 11,
+                "correct": 11,
+                "accuracy": 1
+            }
+        ],
+        "top_confusions": [
+            {
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "count": 2
+            },
+            {
+                "expected": "Alimentação",
+                "got": "Sem categoria",
+                "count": 1
+            },
+            {
+                "expected": "Aluguel",
+                "got": "Sem categoria",
+                "count": 1
+            },
+            {
+                "expected": "Fornecedores",
+                "got": "Sem categoria",
+                "count": 1
+            },
+            {
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "count": 1
+            }
+        ],
+        "review": {
+            "count": 18,
+            "correct": 10,
+            "accuracy": 0.5556,
+            "auto_count": 32,
+            "auto_correct": 32,
+            "auto_accuracy": 1
+        },
+        "llm": {
+            "calls": 45,
+            "failed_calls": 0,
+            "prompt_tokens": 4708,
+            "completion_tokens": 2139,
+            "total_tokens": 6847,
+            "mean_tokens_per_transaction": 136.9,
+            "mean_latency_ms_per_transaction": 10289
+        },
+        "errors": [
+            {
+                "row": 2,
+                "expected": "Alimentação",
+                "got": "Sem categoria",
+                "confidence": null
+            },
+            {
+                "row": 3,
+                "expected": "Transporte",
+                "got": "Sem categoria",
+                "confidence": null
+            },
+            {
+                "row": 4,
+                "expected": "Aluguel",
+                "got": "Sem categoria",
+                "confidence": null
+            },
+            {
+                "row": 5,
+                "expected": "Outras despesas",
+                "got": "Sem categoria",
+                "confidence": null
+            },
+            {
+                "row": 6,
+                "expected": "Fornecedores",
+                "got": "Sem categoria",
+                "confidence": null
+            },
+            {
+                "row": 24,
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "confidence": 0
+            },
+            {
+                "row": 40,
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "confidence": 0
+            },
+            {
+                "row": 42,
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "confidence": 0.4
+            }
+        ]
+    },
+    {
+        "ran_at": "2026-12-04T00:43:51-03:00",
+        "model": "qwen2.5:7b",
+        "fewshot": false,
+        "review_threshold": 0.7,
+        "history_count": 150,
+        "test_count": 50,
+        "count": 50,
+        "correct": 28,
+        "accuracy": 0.56,
+        "per_category": [
+            {
+                "category": "Alimentação",
+                "count": 9,
+                "correct": 9,
+                "accuracy": 1
+            },
+            {
+                "category": "Aluguel",
+                "count": 2,
+                "correct": 2,
+                "accuracy": 1
+            },
+            {
+                "category": "Energia",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Fornecedores",
+                "count": 7,
+                "correct": 3,
+                "accuracy": 0.4286
+            },
+            {
+                "category": "Impostos",
+                "count": 3,
+                "correct": 3,
+                "accuracy": 1
+            },
+            {
+                "category": "Outras despesas",
+                "count": 6,
+                "correct": 2,
+                "accuracy": 0.3333
+            },
+            {
+                "category": "Outras receitas",
+                "count": 2,
+                "correct": 2,
+                "accuracy": 1
+            },
+            {
+                "category": "Tarifas bancárias",
+                "count": 3,
+                "correct": 3,
+                "accuracy": 1
+            },
+            {
+                "category": "Telecom",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Transporte",
+                "count": 5,
+                "correct": 0,
+                "accuracy": 0
+            },
+            {
+                "category": "Vendas",
+                "count": 11,
+                "correct": 2,
+                "accuracy": 0.1818
+            }
+        ],
+        "top_confusions": [
+            {
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "count": 9
+            },
+            {
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "count": 3
+            },
+            {
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "count": 3
+            },
+            {
+                "expected": "Fornecedores",
+                "got": "Outras despesas",
+                "count": 2
+            },
+            {
+                "expected": "Fornecedores",
+                "got": "Tarifas bancárias",
+                "count": 2
+            }
+        ],
+        "review": {
+            "count": 50,
+            "correct": 28,
+            "accuracy": 0.56,
+            "auto_count": 0,
+            "auto_correct": 0,
+            "auto_accuracy": null
+        },
+        "llm": {
+            "calls": 50,
+            "failed_calls": 0,
+            "prompt_tokens": 782,
+            "completion_tokens": 2815,
+            "total_tokens": 3597,
+            "mean_tokens_per_transaction": 71.9,
+            "mean_latency_ms_per_transaction": 10668
+        },
+        "errors": [
+            {
+                "row": 3,
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 5,
+                "expected": "Outras despesas",
+                "got": "Tarifas bancárias",
+                "confidence": 0.5
+            },
+            {
+                "row": 7,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 12,
+                "expected": "Fornecedores",
+                "got": "Tarifas bancárias",
+                "confidence": 0.5
+            },
+            {
+                "row": 15,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 17,
+                "expected": "Fornecedores",
+                "got": "Outras despesas",
+                "confidence": 0.5
+            },
+            {
+                "row": 22,
+                "expected": "Transporte",
+                "got": "Outras despesas",
+                "confidence": 0.5
+            },
+            {
+                "row": 24,
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 28,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 31,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 33,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 34,
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 37,
+                "expected": "Fornecedores",
+                "got": "Tarifas bancárias",
+                "confidence": 0.5
+            },
+            {
+                "row": 40,
+                "expected": "Transporte",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 41,
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 42,
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "confidence": 0.5
+            },
+            {
+                "row": 43,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 45,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 46,
+                "expected": "Transporte",
+                "got": "Outras despesas",
+                "confidence": 0.5
+            },
+            {
+                "row": 47,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 48,
+                "expected": "Vendas",
+                "got": "Outras receitas",
+                "confidence": 0.5
+            },
+            {
+                "row": 50,
+                "expected": "Fornecedores",
+                "got": "Outras despesas",
+                "confidence": 0.5
+            }
+        ]
+    },
+    {
+        "eval": "questions",
+        "ran_at": "2026-12-04T00:43:51-03:00",
+        "model": "qwen2.5:7b",
+        "today": "2026-12-31",
+        "question_count": 15,
+        "tool_correct": 9,
+        "tool_accuracy": 0.6,
+        "value_correct": 5,
+        "value_accuracy": 0.3333,
+        "both_correct": 5,
+        "both_accuracy": 0.3333,
+        "llm": {
+            "calls": 10,
+            "failed_calls": 0,
+            "prompt_tokens": 2182,
+            "completion_tokens": 931,
+            "total_tokens": 3113,
+            "mean_tokens_per_question": 207.5,
+            "mean_latency_ms_per_question": 16250
+        },
+        "questions": [
+            {
+                "id": "q01",
+                "tool_ok": false,
+                "value_ok": false,
+                "error": "ConnectionException"
+            },
+            {
+                "id": "q02",
+                "tool_ok": false,
+                "value_ok": false,
+                "error": "ConnectionException"
+            },
+            {
+                "id": "q03",
+                "tool_ok": false,
+                "value_ok": false,
+                "error": "ConnectionException"
+            },
+            {
+                "id": "q04",
+                "tool_ok": false,
+                "value_ok": false,
+                "error": "ConnectionException"
+            },
+            {
+                "id": "q05",
+                "tools": [
+                    "sum_by_category"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    2501986
+                ],
+                "latency_ms": 21338
+            },
+            {
+                "id": "q06",
+                "tools": [
+                    "sum_by_category"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 24685
+            },
+            {
+                "id": "q07",
+                "tool_ok": false,
+                "value_ok": false,
+                "error": "ConnectionException"
+            },
+            {
+                "id": "q08",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    61923
+                ],
+                "latency_ms": 22647
+            },
+            {
+                "id": "q09",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 15315
+            },
+            {
+                "id": "q10",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    61425
+                ],
+                "latency_ms": 28062
+            },
+            {
+                "id": "q11",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    295365
+                ],
+                "latency_ms": 27500
+            },
+            {
+                "id": "q12",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    535880
+                ],
+                "latency_ms": 26805
+            },
+            {
+                "id": "q13",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    895462
+                ],
+                "latency_ms": 27249
+            },
+            {
+                "id": "q14",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    606665
+                ],
+                "latency_ms": 26080
+            },
+            {
+                "id": "q15",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    2401224
+                ],
+                "latency_ms": 24096
+            }
+        ]
     }
 ]
