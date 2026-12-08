@@ -197,6 +197,9 @@ echo "== Language switch over real HTTP (session cookie)"
 
 base="http://127.0.0.1:8000"
 jar=$(mktemp)
+check "login page, English browser, no choice yet" "$(curl -s -H 'Accept-Language: en-US,en;q=0.9' "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="en"'
+check "login page, Portugal browser" "$(curl -s -H 'Accept-Language: pt-PT,pt;q=0.9' "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="pt-BR"'
+check "login page, French-only browser falls back" "$(curl -s -H 'Accept-Language: fr-FR' "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="pt-BR"'
 check "login page default language" "$(curl -s -c "$jar" -b "$jar" "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="pt-BR"'
 check "GET /locale/en returns to the page you were on" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" "$base/locale/en")" "302 $base/admin/login"
 check "login page after switching to English" "$(curl -s -c "$jar" -b "$jar" "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="en"'
@@ -251,7 +254,8 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  7. Labels: the Criar regra modal button says "Criar regra"; the transaction detail says "ID";
     Contas > Conciliar manualmente has a "Conciliar" button; Conciliar agora with nothing to match
     says "Nenhuma conta conciliada" (1: "1 conta conciliada", more: "N contas conciliadas").
- 8. User menu (top right): "English" switches the panel to English and stays on the same page;
+ 8. With the browser in English (or a private window with English first), the panel opens in English;
+    in Portuguese, in pt-BR. User menu (top right): "English" switches the panel to English and stays on the same page;
     the same item then says "Português". Leave a required field empty in a form: the message
     follows the chosen language.
  9. In English, Transactions: menu, tabs (Review/All), columns, filters, Confirm/Correct/Create rule

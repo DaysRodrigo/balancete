@@ -109,7 +109,7 @@ docker compose exec app php artisan eval:questions
 docker compose exec app php artisan test
 ```
 
-The UI is in Brazilian Portuguese; the code is in English.
+The UI is in Brazilian Portuguese and English: it opens in the browser language (Brazilian Portuguese otherwise) and the user menu switches it. The chat answers in the language of the question. The code is in English.
 
 ## MCP
 

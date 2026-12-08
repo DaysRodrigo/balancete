@@ -13,5 +13,9 @@ abstract class TestCase extends BaseTestCase
 
         // No test may reach Ollama (or anything else): Prism uses Laravel's Http client.
         Http::preventStrayRequests();
+
+        // Symfony fakes "Accept-Language: en-us" on every test request; a test that cares about
+        // the browser language sends its own header.
+        $this->withServerVariables(['HTTP_ACCEPT_LANGUAGE' => '']);
     }
 }

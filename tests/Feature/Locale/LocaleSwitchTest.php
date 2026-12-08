@@ -61,3 +61,28 @@ it('never redirects to another site after switching', function () {
     $this->withHeader('Referer', 'https://evil.example/phish')->get('/locale/en')->assertRedirect('/admin');
     $this->withHeader('Referer', '//evil.example/phish')->get('/locale/en')->assertRedirect('/admin');
 });
+
+it('opens in the browser language when nothing was picked', function (?string $header, string $lang) {
+    $this->actingAs(User::factory()->create());
+
+    $request = $header === null ? $this : $this->withHeader('Accept-Language', $header);
+
+    $request->get('/admin')->assertOk()->assertSee("lang=\"$lang\"", false);
+})->with([
+    'English browser' => ['en-US,en;q=0.9', 'en'],
+    'Brazilian browser' => ['pt-BR,pt;q=0.9,en;q=0.8', 'pt-BR'],
+    'Portugal browser' => ['pt-PT,pt;q=0.9', 'pt-BR'],
+    'French first, English second' => ['fr-FR,fr;q=0.9,en;q=0.5', 'en'],
+    'only an unknown language' => ['fr-FR', 'pt-BR'],
+    'no header' => [null, 'pt-BR'],
+    'garbage' => ['../../etc;q=x', 'pt-BR'],
+]);
+
+it('keeps the language picked in the menu over the browser one', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->withHeader('Accept-Language', 'en-US')->withSession(['locale' => 'pt_BR'])
+        ->get('/admin')->assertSee('lang="pt-BR"', false);
+    $this->withHeader('Accept-Language', 'pt-BR')->withSession(['locale' => 'en'])
+        ->get('/admin')->assertSee('lang="en"', false);
+});
