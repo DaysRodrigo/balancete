@@ -25,7 +25,9 @@ class CreateImport extends CreateRecord
         $file = Arr::first(Arr::wrap($data['file']));
 
         try {
-            return app(ImportStatement::class)->handle($file->getRealPath(), $data['account'], $file->getClientOriginalName());
+            $account = $data['account'] === ImportResource::NEW_ACCOUNT ? $data['new_account'] : $data['account'];
+
+            return app(ImportStatement::class)->handle($file->getRealPath(), $account, $file->getClientOriginalName());
         } catch (ValidationException $e) {
             // Same messages as the artisan command, under the form field names.
             throw ValidationException::withMessages(

@@ -181,6 +181,8 @@ echo "== Panel"
 check "route admin/transactions/{record} (detail)" "$(docker compose exec -T app php artisan route:list --path=admin/transactions 2>/dev/null | grep -c 'admin/transactions/{record}')" "1"
 rule_routes=$(docker compose exec -T app php artisan route:list --path=admin/category-rules 2>/dev/null | grep -o 'admin/category-rules[^ ]*' | sort -u | tr '\n' ' ' | sed 's/ $//')
 check "routes under admin/category-rules (list only)" "$rule_routes" "admin/category-rules"
+accounts=$(docker compose exec -T postgres psql -U balancete -d balancete -tAc "select string_agg(account, ' | ' order by account) from (select distinct account from imports) a" | tr -d '\r')
+printf '[INFO] %-56s got: %s\n' "accounts the upload form offers (plus Nova conta…)" "${accounts:-none: the form starts on Nova conta}"
 check "guest on /admin/category-rules is redirected" "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/category-rules)" "302"
 
 echo
@@ -198,6 +200,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  5. Menu Regras (last item): pattern, category and date of each rule, search by pattern, no "Nova regra".
     Excluir a rule: the modal says labeled transactions keep their category; the rule leaves the list
     and those transactions still show Origem Regra in Transações.
+ 6. Importações > Enviar extrato: Conta is a list with the accounts above plus "Nova conta…".
+    Picking "Nova conta…" shows "Nome da nova conta" (required). Send test.csv again to an existing
+    account: the import shows all rows as duplicated (dedup unchanged).
 TXT
 
 [ "$fails" -eq 0 ]

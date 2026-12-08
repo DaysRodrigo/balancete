@@ -8,8 +8,10 @@ use App\Filament\Resources\Imports\Pages\ListImports;
 use App\Models\Import;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -30,6 +32,9 @@ class ImportResource extends Resource
 
     protected static ?int $navigationSort = 2;
 
+    /** Select value that reveals the new account name field; never stored as an account. */
+    public const NEW_ACCOUNT = '__new__';
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -41,8 +46,19 @@ class ImportResource extends Resource
                 ->maxSize(ImportStatement::MAX_BYTES / 1024)
                 ->rules(['extensions:csv'])
                 ->helperText('Arquivo .csv em UTF-8, até 5 MB, cabeçalho data;descricao;valor.'),
-            TextInput::make('account')
+            // Picking an existing account avoids "Banco X" vs "banco x" splitting one account in two.
+            Select::make('account')
                 ->label('Conta')
+                ->options(fn () => [
+                    ...Import::query()->distinct()->orderBy('account')->pluck('account', 'account')->all(),
+                    self::NEW_ACCOUNT => 'Nova conta…',
+                ])
+                ->default(fn () => Import::query()->exists() ? null : self::NEW_ACCOUNT)
+                ->required()
+                ->live(),
+            TextInput::make('new_account')
+                ->label('Nome da nova conta')
+                ->visible(fn (Get $get) => $get('account') === self::NEW_ACCOUNT)
                 ->required()
                 ->maxLength(ImportStatement::MAX_ACCOUNT_LENGTH),
         ])->columns(1);
