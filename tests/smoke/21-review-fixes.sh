@@ -186,6 +186,14 @@ printf '[INFO] %-56s got: %s\n' "accounts the upload form offers (plus Nova cont
 check "guest on /admin/category-rules is redirected" "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/category-rules)" "302"
 
 echo
+echo "== Docs"
+
+check "LICENSE is MIT, 2026, with the author" "$(head -3 LICENSE | grep -c -e '^MIT License$' -e '^Copyright (c) 2026 Rodrigo Dias$')" "2"
+check "composer.json declares the same license" "$(grep -o '"license": "[^"]*"' composer.json)" '"license": "MIT"'
+broken=$(grep -o '](\([^)#:]*\))' README.md | sed 's/^](//; s/)$//' | sort -u | while read -r f; do [ -e "$f" ] || echo "$f"; done | paste -sd' ')
+check "README local links that point nowhere" "${broken:-none}" "none"
+
+echo
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; fi
 
 cat <<'TXT'

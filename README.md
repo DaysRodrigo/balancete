@@ -81,7 +81,11 @@ The small model's weak spot is totals: it often lists transactions instead of ca
 
 ## Run it
 
-Requires Docker only.
+Requires Docker only. Plan for:
+
+- **Disk:** about 13 GB (10 GB of images, most of it the Ollama image, plus 2.2 GB for `qwen2.5:3b` and `nomic-embed-text`).
+- **Memory:** about 4 GB for the whole stack with `qwen2.5:3b` loaded; give Docker 8 GB. `qwen2.5:7b` needs about 3 GB more.
+- **CPU is enough**, no GPU needed, but answers take 15-25 s. The first question after start also loads the model and may hit the app's 30 s limit once: ask again.
 
 ```bash
 git clone https://github.com/DaysRodrigo/balancete.git && cd balancete
@@ -137,7 +141,12 @@ stdio is meant for a local client. A cloud-hosted client would receive the tool 
 - A clearer `sum_by_category` description, measured with the same eval, to fix the small model's tool choice for totals.
 - MCP over HTTP with a token (origin check, authentication, timeouts).
 - A filter by direction in `open_bills`, and undo for reconciliations.
+- Accounts as their own table (name, bank), managed in the panel. Today an account is the name given at upload, picked from the ones already used.
 
 ## Built with AI-assisted development
 
 Built with Claude Code as a coding assistant. I made the architecture, security and testing decisions, and reviewed every change.
+
+## License
+
+[MIT](LICENSE)
