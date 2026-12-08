@@ -1,20 +1,21 @@
 <?php
 
+use App\Filament\Pages\Questions;
 use App\Models\Transaction;
 
-/** Every literal key passed to __() in app/, plus the reasons stored in English and translated on display. */
+/** Every literal key passed to __() in app/ and resources/views, plus the constants translated on display (fixed reasons, tool labels). */
 function usedTranslationKeys(): array
 {
-    $keys = Transaction::FIXED_REASONS;
-    $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path('app')));
-
-    foreach ($files as $file) {
-        if ($file->getExtension() !== 'php') {
-            continue;
-        }
-        preg_match_all("/__\(\s*'((?:[^'\\\\]|\\\\.)*)'/", file_get_contents($file->getPathname()), $matches);
-        foreach ($matches[1] as $key) {
-            $keys[] = stripslashes($key);
+    $keys = [...Transaction::FIXED_REASONS, ...array_values(Questions::TOOL_LABELS)];
+    foreach ([base_path('app'), resource_path('views')] as $dir) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir)) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+            preg_match_all("/__\(\s*'((?:[^'\\\\]|\\\\.)*)'/", file_get_contents($file->getPathname()), $matches);
+            foreach ($matches[1] as $key) {
+                $keys[] = stripslashes($key);
+            }
         }
     }
 

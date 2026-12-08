@@ -159,3 +159,47 @@ it('ties the Perguntar button to the ask request, so it is disabled while it run
         ->assertSeeHtml('wire:target="ask"')
         ->assertSeeHtml('wire:loading.attr="aria-disabled"');
 });
+
+// One locale per test: the panel keeps its navigation for the whole process, and each real request is a new one.
+it('serves the Questions page in English when chosen', function () {
+    $this->withSession(['locale' => 'en'])->get(Questions::getUrl())
+        ->assertOk()
+        ->assertSee('Questions')
+        ->assertSee('Ask')
+        ->assertDontSee('Perguntas')
+        ->assertDontSee('Perguntar');
+});
+
+it('shows the answer frame and the source lines in English when chosen', function () {
+    app()->setLocale('en');
+    importHistoryDataset();
+    fakeOllamaChat([
+        ollamaToolCall('sum_by_category', ['from' => '2026-07-01', 'to' => '2026-12-31', 'category' => 'Transporte']),
+        ollamaToolCall('open_bills', []),
+        ollamaText('R$ 1,00 in total.'),
+    ]);
+    $sum = (new SumByCategory)->handle(['from' => '2026-07-01', 'to' => '2026-12-31', 'category' => 'Transporte']);
+
+    Livewire::test(Questions::class)
+        ->fillForm(['question' => 'How much on transport?'])
+        ->call('ask')
+        ->assertSee('Answer')
+        ->assertSee('Sources')
+        ->assertSee('Sum by category')
+        ->assertSee("Transporte: {$sum['formatted']} ({$sum['count']} transactions)")
+        ->assertSee('0 open bills: R$ 0,00')
+        ->assertSee('Amount does not match the source: R$ 1,00')
+        ->assertDontSee('Fonte')
+        ->assertDontSee('transações');
+});
+
+it('says in English that the model did not answer when chosen', function () {
+    app()->setLocale('en');
+    Http::fake(['*/api/chat' => Http::response(['error' => 'down'], 500)]);
+
+    Livewire::test(Questions::class)
+        ->fillForm(['question' => 'How much on transport?'])
+        ->call('ask');
+
+    Notification::assertNotified(Notification::make()->danger()->title('Could not answer right now.')->body('The model did not answer. Check that Ollama is up and try again.'));
+});
