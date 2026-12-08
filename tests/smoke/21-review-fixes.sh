@@ -277,6 +277,8 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
     Answer and Sources blocks, tool labels and lines ("(N transactions)") are in English.
     Ask in English: the answer comes in English with amounts as R$ 1.234,56; ask in Portuguese: in Portuguese.
     Stop Ollama (docker compose stop ollama) and ask: the error notice follows the language.
+14. Transactions on a 1366 px wide window or wider: the table fits with Confirm, Correct and Create rule,
+    with no side scroll. The Correct modal button says "Correct" ("Corrigir" in Portuguese).
 TXT
 
 [ "$fails" -eq 0 ]

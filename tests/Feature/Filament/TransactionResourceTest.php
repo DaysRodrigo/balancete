@@ -344,3 +344,11 @@ it('never translates the reason the LLM wrote, even when it looks like a fixed o
 
     expect($transaction->displayReason())->toBe('Confirmed by the user');
 });
+
+it('labels the correct modal submit button after its action', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.4]);
+
+    $page = Livewire::test(ListTransactions::class)->mountAction(TestAction::make('correct')->table($transaction));
+
+    expect($page->instance()->getMountedAction()->getModalSubmitActionLabel())->toBe('Corrigir');
+});

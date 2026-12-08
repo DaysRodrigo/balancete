@@ -169,6 +169,7 @@ class TransactionResource extends Resource
         return Action::make('correct')
             ->label(__('Correct'))
             ->icon(Heroicon::OutlinedPencilSquare)
+            ->modalSubmitActionLabel(__('Correct'))
             ->schema([
                 // Any category: the user may know better than the direction-based filter of the LLM.
                 Select::make('category_id')
