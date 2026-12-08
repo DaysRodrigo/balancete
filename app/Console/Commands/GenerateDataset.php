@@ -200,11 +200,20 @@ class GenerateDataset extends Command
             'SOBRENOME' => $this->faker->lastName(),
             'EMPRESA' => $this->faker->lastName().' '.$this->faker->randomElement(['LTDA', 'ME', 'EIRELI', 'COMERCIO LTDA', 'DISTRIBUIDORA']),
             'RESTAURANTE' => $this->faker->lastName().' '.$this->faker->randomElement(self::RESTAURANT_SUFFIXES),
-            'CPF' => $this->faker->cpf(),
-            'CNPJ' => $this->faker->cnpj(),
+            'CPF' => $this->breakCheckDigit($this->faker->cpf()),
+            'CNPJ' => $this->breakCheckDigit($this->faker->cnpj()),
         }, $template);
 
         return Str::upper(Str::ascii($text));
+    }
+
+    /**
+     * The last digit of a CPF or CNPJ is fully determined by the ones before it, so any
+     * other digit makes the number provably fake and it can never belong to a real person.
+     */
+    private function breakCheckDigit(string $id): string
+    {
+        return substr($id, 0, -1).(((int) substr($id, -1) + 1) % 10);
     }
 
     /** @return array{date: string, description: string, cents: int, category: string} */
