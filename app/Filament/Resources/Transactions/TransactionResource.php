@@ -56,6 +56,11 @@ class TransactionResource extends Resource
                 ->label('Origem')
                 ->formatStateUsing(fn (string $state) => self::SOURCES[$state] ?? $state)
                 ->placeholder('-'),
+            TextEntry::make('confidence')
+                ->label('Confiança')
+                ->formatStateUsing(fn (string $state) => str_replace('.', ',', $state))
+                ->placeholder('-'),
+            TextEntry::make('import.account')->label('Conta'),
             TextEntry::make('reason')->label('Motivo')->placeholder('-')->columnSpanFull(),
         ]);
     }
@@ -86,32 +91,8 @@ class TransactionResource extends Resource
                 SelectFilter::make('category_source')->label('Origem')->options(self::SOURCES),
             ])
             ->recordActions([
-                Action::make('confirm')
-                    ->label('Confirmar')
-                    ->icon(Heroicon::OutlinedCheck)
-                    ->color('success')
-                    ->disabled(fn (Transaction $record) => $record->category_id === null)
-                    // Confirming a user label would only overwrite "Corrigido" with "Confirmado".
-                    ->hidden(fn (Transaction $record) => $record->category_source === 'user')
-                    ->action(function (Transaction $record) {
-                        $record->labelByUser($record->category_id, 'Confirmado pelo usuário');
-                        self::suggestRule($record);
-                    }),
-                Action::make('correct')
-                    ->label('Corrigir')
-                    ->icon(Heroicon::OutlinedPencilSquare)
-                    ->schema([
-                        // Any category: the user may know better than the direction-based filter of the LLM.
-                        Select::make('category_id')
-                            ->label('Categoria')
-                            ->options(fn () => Category::orderBy('name')->pluck('name', 'id'))
-                            ->required(),
-                    ])
-                    ->fillForm(fn (Transaction $record) => ['category_id' => $record->category_id])
-                    ->action(function (Transaction $record, array $data) {
-                        $record->labelByUser((int) $data['category_id'], 'Corrigido pelo usuário');
-                        self::suggestRule($record);
-                    }),
+                self::confirmAction(),
+                self::correctAction(),
                 Action::make('createRule')
                     ->label('Criar regra')
                     ->icon(Heroicon::OutlinedBolt)
@@ -142,6 +123,42 @@ class TransactionResource extends Resource
                         Notification::make()->title('Regra criada')->success()->send();
                     }),
             ]);
+    }
+
+    /** Shared by the list and the detail page. */
+    public static function confirmAction(): Action
+    {
+        return Action::make('confirm')
+            ->label('Confirmar')
+            ->icon(Heroicon::OutlinedCheck)
+            ->color('success')
+            ->disabled(fn (Transaction $record) => $record->category_id === null)
+            // Confirming a user label would only overwrite "Corrigido" with "Confirmado".
+            ->hidden(fn (Transaction $record) => $record->category_source === 'user')
+            ->action(function (Transaction $record) {
+                $record->labelByUser($record->category_id, 'Confirmado pelo usuário');
+                self::suggestRule($record);
+            });
+    }
+
+    /** Shared by the list and the detail page. */
+    public static function correctAction(): Action
+    {
+        return Action::make('correct')
+            ->label('Corrigir')
+            ->icon(Heroicon::OutlinedPencilSquare)
+            ->schema([
+                // Any category: the user may know better than the direction-based filter of the LLM.
+                Select::make('category_id')
+                    ->label('Categoria')
+                    ->options(fn () => Category::orderBy('name')->pluck('name', 'id'))
+                    ->required(),
+            ])
+            ->fillForm(fn (Transaction $record) => ['category_id' => $record->category_id])
+            ->action(function (Transaction $record, array $data) {
+                $record->labelByUser((int) $data['category_id'], 'Corrigido pelo usuário');
+                self::suggestRule($record);
+            });
     }
 
     private static function suggestRule(Transaction $transaction): void

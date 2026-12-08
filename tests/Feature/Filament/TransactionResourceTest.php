@@ -3,6 +3,7 @@
 use App\Actions\CategorizeTransaction;
 use App\Ai\Categorization;
 use App\Filament\Resources\Transactions\Pages\ListTransactions;
+use App\Filament\Resources\Transactions\Pages\ViewTransaction;
 use App\Models\Category;
 use App\Models\CategoryRule;
 use App\Models\Import;
@@ -252,4 +253,37 @@ it('renders a malicious description and reason escaped, never as HTML', function
         ->assertDontSeeHtml('<script>alert(1)</script>')
         ->assertSeeHtml('&lt;img src=x onerror=alert(2)&gt;')
         ->assertDontSeeHtml('<img src=x onerror=alert(2)>');
+});
+
+it('shows the confidence and the account in the detail', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.4]);
+
+    Livewire::test(ViewTransaction::class, ['record' => $transaction->id])
+        ->assertSee('Confiança')
+        ->assertSee('0,40')
+        ->assertSee('Conta')
+        ->assertSee('Banco Falso 0001');
+});
+
+it('confirms and corrects from the detail, like the list', function () {
+    $confirmed = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.4]);
+    $corrected = panelTransaction($this->import, 'PAG BOLETO OUTRO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.4]);
+
+    Livewire::test(ViewTransaction::class, ['record' => $confirmed->id])
+        ->callAction('confirm')
+        ->assertHasNoActionErrors();
+    Livewire::test(ViewTransaction::class, ['record' => $corrected->id])
+        ->callAction('correct', data: ['category_id' => categoryId('Outras despesas')])
+        ->assertHasNoActionErrors();
+
+    expect($confirmed->fresh()->only(['category_source', 'reason']))->toBe(['category_source' => 'user', 'reason' => 'Confirmado pelo usuário'])
+        ->and($corrected->fresh()->only(['category_id', 'category_source', 'reason']))->toBe(['category_id' => categoryId('Outras despesas'), 'category_source' => 'user', 'reason' => 'Corrigido pelo usuário']);
+});
+
+it('hides Confirmar in the detail of a user label', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'user', 'confidence' => 1]);
+
+    Livewire::test(ViewTransaction::class, ['record' => $transaction->id])
+        ->assertActionHidden('confirm')
+        ->assertActionVisible('correct');
 });
