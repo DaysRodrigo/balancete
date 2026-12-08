@@ -9,12 +9,16 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         git unzip libpq-dev libicu-dev libzip-dev \
     && docker-php-ext-install pdo_pgsql pgsql intl zip bcmath pcntl \
-    && pecl install redis \
+    && pecl install redis-6.3.0 \
     && docker-php-ext-enable redis \
     && apt-get purge -y --auto-remove \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
+
+# On Windows the bind-mounted repo is not owned by the container user, so git
+# (used by Composer) would refuse it as "dubious ownership".
+RUN git config --system --add safe.directory /var/www/html
 
 # Run as the host user so files written to the bind mount are not owned by root.
 RUN groupadd --gid ${GID} app \
