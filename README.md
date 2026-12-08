@@ -2,7 +2,7 @@
 
 **AI-assisted bookkeeping for small businesses: import a bank statement, get every transaction categorized, match it against bills, and ask questions answered with the transactions behind each number.**
 
-![Demo](docs/demo.gif)
+![Review queue: each transaction with its category, where it came from, the confidence and the reason](docs/screenshots/01-review-queue.png)
 
 ## The problem
 
@@ -43,6 +43,19 @@ flowchart LR
 **Questions.** The chat never writes SQL. The model picks one of 4 validated tools (`sum_by_category`, `list_transactions`, `top_counterparties`, `open_bills`), and the answer cites the transaction ids those tools returned. An amount in the answer that no tool returned is flagged.
 
 **Reconciliation.** An open bill matches a transaction with the same direction, the exact amount, a date within 3 days of the due date and a similar counterparty. Exactly one candidate reconciles automatically; anything ambiguous waits for a manual choice.
+
+## Screenshots
+
+The panel is in English and Brazilian Portuguese: it opens in the browser language and the user menu switches it.
+
+| | |
+|---|---|
+| ![Transaction detail](docs/screenshots/02-transaction-detail.png) | ![A question answered with its source](docs/screenshots/06-question.png) |
+| **Transaction detail**: confirm or correct the category; a correction becomes an example for the next ones. | **Questions**: the answer, the tool calls behind it and links to the cited transactions. |
+| ![Imports](docs/screenshots/03-imports.png) | ![Bills](docs/screenshots/04-bills.png) |
+| **Imports**: rows read, new, duplicated and invalid for each statement. | **Bills**: open and paid, with the transaction each one was reconciled with. |
+| ![Rules](docs/screenshots/05-rules.png) | ![Language menu](docs/screenshots/07-language.png) |
+| **Rules**: exact patterns that label without the LLM. | **Language**: English or Portuguese from the user menu. |
 
 ## Eval results
 
