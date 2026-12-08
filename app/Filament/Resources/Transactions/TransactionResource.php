@@ -91,6 +91,8 @@ class TransactionResource extends Resource
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->disabled(fn (Transaction $record) => $record->category_id === null)
+                    // Confirming a user label would only overwrite "Corrigido" with "Confirmado".
+                    ->hidden(fn (Transaction $record) => $record->category_source === 'user')
                     ->action(function (Transaction $record) {
                         $record->labelByUser($record->category_id, 'Confirmado pelo usuário');
                         self::suggestRule($record);

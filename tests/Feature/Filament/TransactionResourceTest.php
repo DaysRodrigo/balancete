@@ -112,6 +112,19 @@ it('disables Confirmar when there is no category', function () {
         ->assertActionDisabled(TestAction::make('confirm')->table($transaction));
 });
 
+it('shows Confirmar only when the label did not come from the user', function (string $source, bool $visible) {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => $source, 'confidence' => 1]);
+
+    $page = Livewire::test(ListTransactions::class)->set('activeTab', 'all');
+    $visible
+        ? $page->assertActionVisible(TestAction::make('confirm')->table($transaction))
+        : $page->assertActionHidden(TestAction::make('confirm')->table($transaction));
+})->with([
+    'llm' => ['llm', true],
+    'rule' => ['rule', true],
+    'user' => ['user', false],
+]);
+
 it('corrects to any category, even one of the other direction', function () {
     $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.4]);
 
