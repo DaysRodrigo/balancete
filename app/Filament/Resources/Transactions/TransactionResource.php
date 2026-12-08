@@ -45,7 +45,7 @@ class TransactionResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            TextEntry::make('id')->label('Id'),
+            TextEntry::make('id')->label('ID'),
             TextEntry::make('occurred_on')->label('Data')->date('d/m/Y'),
             TextEntry::make('description_raw')->label('Descrição')->columnSpanFull(),
             TextEntry::make('amount_cents')
@@ -97,6 +97,7 @@ class TransactionResource extends Resource
                     ->label('Criar regra')
                     ->icon(Heroicon::OutlinedBolt)
                     ->color('gray')
+                    ->modalSubmitActionLabel('Criar regra')
                     ->modalDescription('Toda transação cuja descrição contiver o padrão recebe a categoria, sem passar pelo LLM. Vale também para as já importadas que vieram do LLM ou estão sem categoria; as que você rotulou não mudam.')
                     ->schema([
                         TextInput::make('pattern')

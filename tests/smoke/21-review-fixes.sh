@@ -211,6 +211,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  6. Importações > Enviar extrato: Conta is a list with the accounts above plus "Nova conta…".
     Picking "Nova conta…" shows "Nome da nova conta" (required). Send test.csv again to an existing
     account: the import shows all rows as duplicated (dedup unchanged).
+ 7. Labels: the Criar regra modal button says "Criar regra"; the transaction detail says "ID";
+    Contas > Conciliar manualmente has a "Conciliar" button; Conciliar agora with nothing to match
+    says "Nenhuma conta conciliada" (1: "1 conta conciliada", more: "N contas conciliadas").
 TXT
 
 [ "$fails" -eq 0 ]

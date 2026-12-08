@@ -22,7 +22,11 @@ class ListBills extends ListRecords
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->action(function () {
                     $count = app(ReconcileBills::class)->handle();
-                    Notification::make()->title("$count conta(s) conciliada(s)")->success()->send();
+                    Notification::make()->title(match ($count) {
+                        0 => 'Nenhuma conta conciliada',
+                        1 => '1 conta conciliada',
+                        default => "{$count} contas conciliadas",
+                    })->success()->send();
                 }),
             CreateAction::make()->label('Nova conta'),
         ];

@@ -102,6 +102,7 @@ class BillResource extends Resource
             ->recordActions([
                 Action::make('reconcileManually')
                     ->label('Conciliar manualmente')
+                    ->modalSubmitActionLabel('Conciliar')
                     ->icon(Heroicon::OutlinedLink)
                     ->visible(fn (Bill $record) => $record->status === 'open')
                     ->disabled(fn (Bill $record) => app(ReconcileBills::class)->candidates($record)->isEmpty())

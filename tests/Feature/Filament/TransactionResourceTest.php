@@ -300,3 +300,19 @@ it('applies a new rule to the existing matches and says how many changed', funct
     Notification::assertNotified(Notification::make()->title('Regra criada')->body('2 transações atualizadas.')->success());
     expect($other->fresh()->category_source)->toBe('rule');
 });
+
+it('labels the rule modal submit button Criar regra', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO PAPELARIA FICTICIA', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'user', 'confidence' => 1]);
+
+    $page = Livewire::test(ListTransactions::class)->set('activeTab', 'all')->mountAction(TestAction::make('createRule')->table($transaction));
+
+    expect($page->instance()->getMountedAction()->getModalSubmitActionLabel())->toBe('Criar regra');
+});
+
+it('labels the id as ID in the detail', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO DUVIDOSO');
+
+    $html = Livewire::test(ViewTransaction::class, ['record' => $transaction->id])->html();
+
+    expect($html)->toMatch('/>\s*ID\s*</')->not->toMatch('/>\s*Id\s*</');
+});

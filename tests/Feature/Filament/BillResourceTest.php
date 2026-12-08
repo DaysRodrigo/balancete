@@ -125,9 +125,33 @@ it('reconciles now and says how many bills were reconciled', function () {
 
     Livewire::test(ListBills::class)
         ->callAction('reconcile')
-        ->assertNotified('1 conta(s) conciliada(s)');
+        ->assertNotified('1 conta conciliada');
 
     expect($bill->fresh()->status)->toBe('paid');
+});
+
+it('says none or the plural when reconciling now', function () {
+    Livewire::test(ListBills::class)
+        ->callAction('reconcile')
+        ->assertNotified('Nenhuma conta conciliada');
+
+    panelBill('Enel SP');
+    panelLine('PAG BOLETO ENEL SP');
+    panelBill('Sabesp', ['amount_cents' => 10000]);
+    panelLine('PAG BOLETO SABESP', ['amount_cents' => 10000]);
+
+    Livewire::test(ListBills::class)
+        ->callAction('reconcile')
+        ->assertNotified('2 contas conciliadas');
+});
+
+it('labels the manual reconciliation submit button Conciliar', function () {
+    $bill = panelBill('Enel SP');
+    panelLine('PAG BOLETO ENEL SP');
+
+    $page = Livewire::test(ListBills::class)->mountAction(TestAction::make('reconcileManually')->table($bill));
+
+    expect($page->instance()->getMountedAction()->getModalSubmitActionLabel())->toBe('Conciliar');
 });
 
 it('reconciles manually with one of the candidates', function () {
