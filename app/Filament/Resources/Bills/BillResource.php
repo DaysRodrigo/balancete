@@ -37,36 +37,53 @@ class BillResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedDocumentText;
 
-    protected static ?string $modelLabel = 'conta';
-
-    protected static ?string $pluralModelLabel = 'contas';
-
-    protected static ?string $navigationLabel = 'Contas';
-
     protected static ?int $navigationSort = 4;
 
-    public const DIRECTIONS = ['out' => 'A pagar', 'in' => 'A receber'];
+    public static function getModelLabel(): string
+    {
+        return __('bill');
+    }
 
-    public const STATUSES = ['open' => 'Em aberto', 'paid' => 'Paga'];
+    public static function getPluralModelLabel(): string
+    {
+        return __('bills');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Bills');
+    }
+
+    /** @return array<string, string> */
+    public static function directions(): array
+    {
+        return ['out' => __('To pay'), 'in' => __('To receive')];
+    }
+
+    /** @return array<string, string> */
+    public static function statuses(): array
+    {
+        return ['open' => __('Open'), 'paid' => __('Paid')];
+    }
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('counterparty')->label('Contraparte')->required()->maxLength(255),
+            TextInput::make('counterparty')->label(__('Counterparty'))->required()->maxLength(255),
             // Typed in reais, stored in cents: parsed as text, never through a float.
             TextInput::make('amount_cents')
-                ->label('Valor (R$)')
+                ->label(__('Amount (R$)'))
                 ->placeholder('1.234,56')
                 ->required()
                 ->formatStateUsing(fn (?int $state) => $state === null ? null : Money::decimal($state))
                 ->dehydrateStateUsing(fn (string $state) => Money::typedReaisToCents($state))
                 ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) {
                     if (! is_string($value) || ! (Money::typedReaisToCents($value) > 0)) {
-                        $fail('Informe um valor maior que zero no formato 1.234,56.');
+                        $fail(__('Enter an amount greater than zero in the format 1.234,56.'));
                     }
                 }),
-            DatePicker::make('due_on')->label('Vencimento')->required(),
-            Select::make('direction')->label('Direção')->options(self::DIRECTIONS)->default('out')->required(),
+            DatePicker::make('due_on')->label(__('Due date'))->required(),
+            Select::make('direction')->label(__('Direction'))->options(self::directions())->default('out')->required(),
         ]);
     }
 
@@ -74,46 +91,46 @@ class BillResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('counterparty')->label('Contraparte')->searchable()->wrap(),
+                TextColumn::make('counterparty')->label(__('Counterparty'))->searchable()->wrap(),
                 TextColumn::make('amount_cents')
-                    ->label('Valor')
+                    ->label(__('Amount'))
                     ->alignEnd()
                     ->formatStateUsing(fn (int $state) => Money::format($state)),
-                TextColumn::make('due_on')->label('Vencimento')->date('d/m/Y')->sortable(),
+                TextColumn::make('due_on')->label(__('Due date'))->date('d/m/Y')->sortable(),
                 TextColumn::make('direction')
-                    ->label('Direção')
+                    ->label(__('Direction'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state) => self::DIRECTIONS[$state] ?? $state),
+                    ->formatStateUsing(fn (string $state) => self::directions()[$state] ?? $state),
                 TextColumn::make('status')
-                    ->label('Status')
+                    ->label(__('Status'))
                     ->badge()
-                    ->formatStateUsing(fn (string $state) => self::STATUSES[$state] ?? $state)
+                    ->formatStateUsing(fn (string $state) => self::statuses()[$state] ?? $state)
                     ->color(fn (string $state) => $state === 'paid' ? 'success' : 'warning'),
                 TextColumn::make('reconciliation.transaction.description_raw')
-                    ->label('Conciliada com')
+                    ->label(__('Reconciled with'))
                     ->formatStateUsing(fn (Bill $record) => self::transactionLabel($record->reconciliation->transaction, withAmount: false))
                     ->placeholder('-')
                     ->wrap(),
             ])
             ->defaultSort('due_on')
             ->filters([
-                SelectFilter::make('status')->label('Status')->options(self::STATUSES),
+                SelectFilter::make('status')->label(__('Status'))->options(self::statuses()),
             ])
             ->recordActions([
                 Action::make('reconcileManually')
-                    ->label('Conciliar manualmente')
-                    ->modalSubmitActionLabel('Conciliar')
+                    ->label(__('Reconcile manually'))
+                    ->modalSubmitActionLabel(__('Reconcile'))
                     ->icon(Heroicon::OutlinedLink)
                     ->visible(fn (Bill $record) => $record->status === 'open')
                     ->disabled(fn (Bill $record) => app(ReconcileBills::class)->candidates($record)->isEmpty())
                     ->tooltip(fn (Bill $record) => app(ReconcileBills::class)->candidates($record)->isEmpty()
-                        ? 'Nenhuma transação com o mesmo valor e direção até '.ReconcileBills::DAYS_AROUND_DUE.' dias do vencimento.'
+                        ? __('No transaction with the same amount and direction within :days days of the due date.', ['days' => ReconcileBills::DAYS_AROUND_DUE])
                         : null)
-                    ->modalDescription('Transações com o mesmo valor e direção, até '.ReconcileBills::DAYS_AROUND_DUE.' dias do vencimento, ainda não conciliadas.')
+                    ->modalDescription(__('Transactions with the same amount and direction, within :days days of the due date, not yet reconciled.', ['days' => ReconcileBills::DAYS_AROUND_DUE]))
                     ->schema([
                         // Radio, not Select: every candidate is visible at once. Only these ids are accepted.
                         Radio::make('transaction_id')
-                            ->label('Transação')
+                            ->label(__('Transaction'))
                             ->options(fn (Bill $record) => app(ReconcileBills::class)->candidates($record)
                                 ->mapWithKeys(fn (Transaction $t) => [$t->id => self::transactionLabel($t)]))
                             ->required(),
@@ -126,7 +143,7 @@ class BillResource extends Resource
                             Notification::make()->title(collect($e->errors())->flatten()->first())->danger()->send();
                             $action->halt();
                         }
-                        Notification::make()->title('Conta conciliada')->success()->send();
+                        Notification::make()->title(__('Bill reconciled'))->success()->send();
                     }),
                 EditAction::make()->visible(fn (Bill $record) => $record->status === 'open'),
                 DeleteAction::make()->visible(fn (Bill $record) => $record->status === 'open'),

@@ -76,16 +76,16 @@ class ReconcileBills
         return DB::transaction(function () use ($bill, $transactionId) {
             $bill = Bill::lockForUpdate()->findOrFail($bill->id);
             if ($bill->status !== 'open') {
-                throw ValidationException::withMessages(['transaction_id' => 'Esta conta já está paga.']);
+                throw ValidationException::withMessages(['transaction_id' => __('This bill is already paid.')]);
             }
 
             $transaction = $this->candidates($bill)->firstWhere('id', $transactionId);
             if ($transaction === null) {
-                throw ValidationException::withMessages(['transaction_id' => 'Escolha uma das transações candidatas.']);
+                throw ValidationException::withMessages(['transaction_id' => __('Pick one of the candidate transactions.')]);
             }
 
             return $this->reconcile($bill, $transaction, 'manual', 1.0)
-                ?? throw ValidationException::withMessages(['transaction_id' => 'Esta conta já está paga.']);
+                ?? throw ValidationException::withMessages(['transaction_id' => __('This bill is already paid.')]);
         });
     }
 

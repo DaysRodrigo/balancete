@@ -209,6 +209,8 @@ printf 'foo;bar\n1;2\n' > storage/app/smoke-bad.csv
 check "import:statement rejects a bad header in pt_BR (CLI)" "$(docker compose exec -T app php artisan import:statement storage/app/smoke-bad.csv --account=Smoke 2>&1 | tr -d '\r' | sed 's/^ *//; s/ *$//' | grep -v '^$' | head -1)" "O cabeçalho precisa começar com data;descricao;valor."
 rm -f storage/app/smoke-bad.csv
 check "same rejection in English" "$(app_php <<<"<?php $BOOT App::setLocale('en'); try { app(App\Actions\ImportStatement::class)->handle(base_path('composer.json'), 'Smoke', 'x.csv'); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(); }")" "The header must start with data;descricao;valor."
+check "Bills menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\Bills\BillResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\Bills\BillResource::getNavigationLabel();")" "Contas / Bills"
+check "manual reconcile of a non-candidate, pt_BR / en (rolled back)" "$(app_php <<<"<?php $BOOT DB::beginTransaction(); \$b = App\Models\Bill::create(['counterparty' => 'Smoke', 'amount_cents' => 1, 'due_on' => now()]); foreach (['pt_BR', 'en'] as \$l) { App::setLocale(\$l); try { app(App\Actions\ReconcileBills::class)->manually(\$b, 0); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(), ' | '; } } DB::rollBack();")" "Escolha uma das transações candidatas. | Pick one of the candidate transactions. | "
 
 echo
 echo "== Docs"
@@ -249,6 +251,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
 10. In English, Imports: menu, "Upload statement", columns, status badges, the upload form
     (Statement (CSV), Account, New account…, New account name) and the "Statement received"
     notification are in English; switching back shows them all in pt-BR on the next page load.
+11. In English, Bills: menu, Reconcile now (and its count notice), New bill, columns, To pay/To receive,
+    Open/Paid, the bill form (an amount of 0 shows the English error), Reconcile manually with its
+    description, tooltip and Reconcile button.
 TXT
 
 [ "$fails" -eq 0 ]

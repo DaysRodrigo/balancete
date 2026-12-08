@@ -18,17 +18,17 @@ class ListBills extends ListRecords
     {
         return [
             Action::make('reconcile')
-                ->label('Conciliar agora')
+                ->label(__('Reconcile now'))
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->action(function () {
                     $count = app(ReconcileBills::class)->handle();
                     Notification::make()->title(match ($count) {
-                        0 => 'Nenhuma conta conciliada',
-                        1 => '1 conta conciliada',
-                        default => "{$count} contas conciliadas",
+                        0 => __('No bills reconciled'),
+                        1 => __('1 bill reconciled'),
+                        default => __(':count bills reconciled', ['count' => $count]),
                     })->success()->send();
                 }),
-            CreateAction::make()->label('Nova conta'),
+            CreateAction::make()->label(__('New bill')),
         ];
     }
 }

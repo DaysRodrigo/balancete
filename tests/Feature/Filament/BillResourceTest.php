@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\ReconcileBills;
 use App\Filament\Resources\Bills\Pages\CreateBill;
 use App\Filament\Resources\Bills\Pages\EditBill;
 use App\Filament\Resources\Bills\Pages\ListBills;
@@ -10,6 +11,8 @@ use App\Models\Transaction;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Forms\Components\Radio;
+use Filament\Notifications\Notification;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -206,4 +209,37 @@ it('renders a malicious description escaped', function () {
     Livewire::test(ListBills::class)
         ->assertSeeHtml('&lt;script&gt;alert(1)&lt;/script&gt;')
         ->assertDontSeeHtml('<script>alert(1)</script>');
+});
+
+// One locale per test: the panel keeps its navigation for the whole process, and each real request is a new one.
+it('shows the bills screen in pt-BR by default', function () {
+    panelBill('Enel SP');
+
+    $this->get('/admin/bills')->assertOk()
+        ->assertSee('Contas')->assertSee('Conciliar agora')->assertSee('Nova conta')->assertSee('Contraparte')
+        ->assertSee('A pagar')->assertSee('Em aberto')->assertSee('Conciliar manualmente');
+    $this->get('/admin/bills/create')->assertOk()->assertSee('Valor (R$)')->assertSee('Vencimento');
+});
+
+it('shows the bills screen in English when chosen', function () {
+    panelBill('Enel SP');
+
+    $this->withSession(['locale' => 'en'])->get('/admin/bills')->assertOk()
+        ->assertSee('Bills')->assertSee('Reconcile now')->assertSee('New bill')->assertSee('Counterparty')
+        ->assertSee('To pay')->assertSee('Open')->assertSee('Reconcile manually')
+        ->assertDontSee('Contraparte')->assertDontSee('Em aberto')->assertDontSee('Conciliar agora');
+    $this->withSession(['locale' => 'en'])->get('/admin/bills/create')->assertOk()
+        ->assertSee('Amount (R$)')->assertSee('Due date')->assertDontSee('Vencimento');
+});
+
+it('says the reconcile count and refuses a non-candidate in English when chosen', function () {
+    app()->setLocale('en');
+    $bill = panelBill('Fornecedor Sem Par');
+    $other = panelLine('PIX ENVIADO OUTRO', ['amount_cents' => 1]);
+
+    Livewire::test(ListBills::class)->callAction('reconcile');
+    Notification::assertNotified('No bills reconciled');
+
+    expect(fn () => app(ReconcileBills::class)->manually($bill, $other->id))
+        ->toThrow(ValidationException::class, 'Pick one of the candidate transactions.');
 });
