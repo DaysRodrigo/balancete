@@ -57,45 +57,45 @@ class ImportStatement
     private function validate(string $path, string $account, string $fileName): void
     {
         if ($account === '' || mb_strlen($account) > self::MAX_ACCOUNT_LENGTH || preg_match(ParseImport::CONTROL_CHARS, $account)) {
-            $this->reject('account', 'Informe a conta (até '.self::MAX_ACCOUNT_LENGTH.' caracteres).');
+            $this->reject('account', __('Enter the account (up to :max characters).', ['max' => self::MAX_ACCOUNT_LENGTH]));
         }
 
         if (preg_match(ParseImport::CONTROL_CHARS, $fileName)) {
-            $this->reject('file', 'O nome do arquivo tem caracteres inválidos.');
+            $this->reject('file', __('The file name has invalid characters.'));
         }
 
         if (strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) !== 'csv') {
-            $this->reject('file', 'O arquivo precisa ser CSV (.csv).');
+            $this->reject('file', __('The file must be a CSV (.csv).'));
         }
 
         if (! is_file($path) || ! is_readable($path)) {
-            $this->reject('file', 'Não foi possível ler o arquivo.');
+            $this->reject('file', __('The file could not be read.'));
         }
 
         if (filesize($path) > self::MAX_BYTES) {
-            $this->reject('file', 'O arquivo pode ter no máximo 5 MB.');
+            $this->reject('file', __('The file may be at most 5 MB.'));
         }
 
         $head = (string) file_get_contents($path, length: self::SNIFF_BYTES);
 
         if (str_contains($head, "\0")) {
-            $this->reject('file', 'O arquivo precisa ser texto (CSV), não binário.');
+            $this->reject('file', __('The file must be text (CSV), not binary.'));
         }
 
         $header = rtrim(strtok($head, "\n") ?: '', "\r");
         $header = str_starts_with($header, "\xEF\xBB\xBF") ? substr($header, 3) : $header;
 
         if (! mb_check_encoding($header, 'UTF-8')) {
-            $this->reject('file', 'O arquivo precisa estar em UTF-8.');
+            $this->reject('file', __('The file must be in UTF-8.'));
         }
 
         $columns = array_map(fn (string $column) => strtolower(trim($column)), explode(';', $header));
         if (array_slice($columns, 0, 3) !== self::REQUIRED_COLUMNS) {
-            $this->reject('file', 'O cabeçalho precisa começar com data;descricao;valor.');
+            $this->reject('file', __('The header must start with data;descricao;valor.'));
         }
 
         if ($this->countDataRows($path) > self::MAX_ROWS) {
-            $this->reject('file', 'O arquivo pode ter no máximo '.self::MAX_ROWS.' linhas.');
+            $this->reject('file', __('The file may have at most :max lines.', ['max' => self::MAX_ROWS]));
         }
     }
 

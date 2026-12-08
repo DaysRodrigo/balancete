@@ -139,3 +139,33 @@ it('lists the imports with their counters', function () {
         ->assertSee('extrato-agosto.csv')
         ->assertSee('Banco Falso 0002');
 });
+
+// One locale per test: the panel keeps its navigation for the whole process, and each real request is a new one.
+it('shows the imports screen in pt-BR by default', function () {
+    Import::create(['file_name' => 'extrato.csv', 'file_hash' => str_repeat('a', 64), 'account' => 'Banco Falso 0001', 'status' => 'done']);
+
+    $this->get('/admin/imports')->assertOk()
+        ->assertSee('Importações')->assertSee('Enviar extrato')->assertSee('Arquivo')->assertSee('Duplicadas')->assertSee('Concluída');
+    $this->get('/admin/imports/create')->assertOk()->assertSee('Extrato (CSV)')->assertSee('Nova conta…');
+});
+
+it('shows the imports screen in English when chosen', function () {
+    Import::create(['file_name' => 'extrato.csv', 'file_hash' => str_repeat('a', 64), 'account' => 'Banco Falso 0001', 'status' => 'done']);
+
+    $this->withSession(['locale' => 'en'])->get('/admin/imports')->assertOk()
+        ->assertSee('Imports')->assertSee('Upload statement')->assertSee('File')->assertSee('Duplicated rows')->assertSee('Done')
+        ->assertDontSee('Importações')->assertDontSee('Concluída');
+    $this->withSession(['locale' => 'en'])->get('/admin/imports/create')->assertOk()
+        ->assertSee('Statement (CSV)')->assertSee('New account…')->assertDontSee('Nova conta…');
+});
+
+it('shows the ImportStatement message in English when chosen', function () {
+    app()->setLocale('en');
+    $file = UploadedFile::fake()->createWithContent('extrato.csv', "foo;bar\n1;2\n");
+
+    Livewire::test(CreateImport::class)
+        ->fillForm(['file' => $file, 'account' => ImportResource::NEW_ACCOUNT, 'new_account' => 'Banco Falso 0001'])
+        ->call('create')
+        ->assertHasFormErrors(['file'])
+        ->assertSee('The header must start with data;descricao;valor.');
+});

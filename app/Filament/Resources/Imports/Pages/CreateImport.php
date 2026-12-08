@@ -40,7 +40,7 @@ class CreateImport extends CreateRecord
 
     protected function getCreatedNotificationTitle(): ?string
     {
-        return 'Extrato recebido. A leitura segue na fila.';
+        return __('Statement received. Reading continues in the queue.');
     }
 
     protected function getRedirectUrl(): string

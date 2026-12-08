@@ -13,7 +13,7 @@ class ListImports extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->label('Enviar extrato'),
+            CreateAction::make()->label(__('Upload statement')),
         ];
     }
 }

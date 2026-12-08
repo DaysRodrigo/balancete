@@ -317,20 +317,26 @@ it('labels the id as ID in the detail', function () {
     expect($html)->toMatch('/>\s*ID\s*</')->not->toMatch('/>\s*Id\s*</');
 });
 
-it('shows the screen and the fixed reasons in pt-BR by default and in English when chosen', function () {
+// One locale per test: the panel keeps its navigation for the whole process, and each real request is a new one.
+it('shows the screen and the fixed reasons in pt-BR by default', function () {
     $rule = CategoryRule::create(['pattern' => 'vivo fixo', 'category_id' => categoryId('Telecom')]);
     panelTransaction($this->import, 'PAG BOLETO VIVO FIXO', ['category_id' => categoryId('Telecom'), 'category_source' => 'rule', 'confidence' => 1, 'reason' => "Rule #{$rule->id}"]);
     panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'user', 'confidence' => 1, 'reason' => Transaction::REASON_CONFIRMED]);
-    panelTransaction($this->import, 'PAG BOLETO OUTRO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.9, 'reason' => 'Confirmed by the user']);
 
     $this->get('/admin/transactions?tab=all')->assertOk()
         ->assertSee('Transações')->assertSee('Revisar')->assertSee('Descrição')->assertSee('Usuário')
         ->assertSee("Regra #{$rule->id}")->assertSee('Confirmado pelo usuário');
+});
+
+it('shows the screen and the fixed reasons in English when chosen', function () {
+    $rule = CategoryRule::create(['pattern' => 'vivo fixo', 'category_id' => categoryId('Telecom')]);
+    panelTransaction($this->import, 'PAG BOLETO VIVO FIXO', ['category_id' => categoryId('Telecom'), 'category_source' => 'rule', 'confidence' => 1, 'reason' => "Rule #{$rule->id}"]);
+    panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'user', 'confidence' => 1, 'reason' => Transaction::REASON_CONFIRMED]);
 
     $this->withSession(['locale' => 'en'])->get('/admin/transactions?tab=all')->assertOk()
         ->assertSee('Transactions')->assertSee('Review')->assertSee('Description')->assertSee('User')
         ->assertSee("Rule #{$rule->id}")->assertSee('Confirmed by the user')
-        ->assertDontSee('Descrição')->assertDontSee('Confirmado pelo usuário');
+        ->assertDontSee('Transações')->assertDontSee('Descrição')->assertDontSee('Confirmado pelo usuário');
 });
 
 it('never translates the reason the LLM wrote, even when it looks like a fixed one', function () {

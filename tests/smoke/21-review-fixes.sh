@@ -204,6 +204,11 @@ check "fixed reason shown in pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('p
 check "rule reason shown in English" "$(app_php <<<"<?php $BOOT App::setLocale('en'); echo (new App\Models\Transaction(['category_source' => 'rule', 'reason' => 'Rule #7']))->displayReason(), ' | ', App::setLocale('pt_BR') ?? '', (new App\Models\Transaction(['category_source' => 'rule', 'reason' => 'Rule #7']))->displayReason();")" "Rule #7 | Regra #7"
 check "LLM reason never translated" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo (new App\Models\Transaction(['category_source' => 'llm', 'reason' => 'Confirmed by the user']))->displayReason();")" "Confirmed by the user"
 check "Transactions menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\Transactions\TransactionResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\Transactions\TransactionResource::getNavigationLabel();")" "Transações / Transactions"
+check "Imports menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\Imports\ImportResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\Imports\ImportResource::getNavigationLabel();")" "Importações / Imports"
+printf 'foo;bar\n1;2\n' > storage/app/smoke-bad.csv
+check "import:statement rejects a bad header in pt_BR (CLI)" "$(docker compose exec -T app php artisan import:statement storage/app/smoke-bad.csv --account=Smoke 2>&1 | tr -d '\r' | sed 's/^ *//; s/ *$//' | grep -v '^$' | head -1)" "O cabeçalho precisa começar com data;descricao;valor."
+rm -f storage/app/smoke-bad.csv
+check "same rejection in English" "$(app_php <<<"<?php $BOOT App::setLocale('en'); try { app(App\Actions\ImportStatement::class)->handle(base_path('composer.json'), 'Smoke', 'x.csv'); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(); }")" "The header must start with data;descricao;valor."
 
 echo
 echo "== Docs"
@@ -241,6 +246,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
     and their modals and notifications are all in English; Reason shows "Rule #N" and
     "Confirmed by the user". Back in Português, the same screen is all in pt-BR. Old rows confirmed
     before this change keep "Confirmado pelo usuário" in both languages (stored text, dev data only).
+10. In English, Imports: menu, "Upload statement", columns, status badges, the upload form
+    (Statement (CSV), Account, New account…, New account name) and the "Statement received"
+    notification are in English; switching back shows them all in pt-BR on the next page load.
 TXT
 
 [ "$fails" -eq 0 ]
