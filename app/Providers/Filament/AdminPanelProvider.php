@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Middleware\SetLocale;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -10,6 +12,7 @@ use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
+use Filament\Support\Icons\Heroicon;
 use Filament\Widgets\AccountWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -50,6 +53,14 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
+            ])
+            // Persistent: Livewire requests (actions, notifications, validation) keep the language too.
+            ->middleware([SetLocale::class], isPersistent: true)
+            ->userMenuItems([
+                Action::make('locale')
+                    ->label(fn () => app()->getLocale() === 'en' ? SetLocale::LOCALES['pt_BR'] : SetLocale::LOCALES['en'])
+                    ->url(fn () => route('locale', app()->getLocale() === 'en' ? 'pt_BR' : 'en'))
+                    ->icon(Heroicon::OutlinedLanguage),
             ])
             ->authMiddleware([
                 Authenticate::class,

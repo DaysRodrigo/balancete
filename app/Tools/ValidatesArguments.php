@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Transaction;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator as LaravelValidator;
@@ -45,8 +46,18 @@ trait ValidatesArguments
         $rules = array_map(fn (array $fieldRules) => ['bail', $this->scalarRule(), 'filled', ...$fieldRules], $rules);
         $validator = Validator::make($args, $rules)->after(fn ($validator) => $this->validatePeriod($validator));
 
-        if ($validator->fails()) {
+        // The model reads these errors next to English tool descriptions: keep them English
+        // whatever language the panel is in.
+        $locale = App::getLocale();
+        App::setLocale('en');
+        try {
+            $fails = $validator->fails();
             $details = $validator->errors()->toArray();
+        } finally {
+            App::setLocale($locale);
+        }
+
+        if ($fails) {
             $error = ['error' => implode(' ', $validator->errors()->all()), 'details' => $details];
 
             foreach (array_keys($details) as $field) {

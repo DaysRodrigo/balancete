@@ -186,6 +186,22 @@ printf '[INFO] %-56s got: %s\n' "accounts the upload form offers (plus Nova cont
 check "guest on /admin/category-rules is redirected" "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/category-rules)" "302"
 
 echo
+echo "== Language switch over real HTTP (session cookie)"
+
+base="http://127.0.0.1:8000"
+jar=$(mktemp)
+check "login page default language" "$(curl -s -c "$jar" -b "$jar" "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="pt-BR"'
+check "GET /locale/en returns to the page you were on" "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" "$base/locale/en")" "302 $base/admin/login"
+check "login page after switching to English" "$(curl -s -c "$jar" -b "$jar" "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="en"'
+curl -s -o /dev/null -c "$jar" -b "$jar" "$base/locale/pt_BR"
+check "login page after switching back" "$(curl -s -c "$jar" -b "$jar" "$base/admin/login" | grep -o 'lang="[^"]*"' | head -1)" 'lang="pt-BR"'
+rm -f "$jar"
+check "foreign Referer is not followed (open redirect)" "$(curl -s -o /dev/null -w '%{redirect_url}' -H 'Referer: https://evil.example/x' "$base/locale/en")" "$base/admin"
+check "unknown locale" "$(curl -s -o /dev/null -w '%{http_code}' "$base/locale/fr")" "404"
+check "tool error stays English under pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo (new App\Tools\ListTransactions)->handle(['limit' => 999])['error'];")" "The limit field must not be greater than 50."
+check "form validation message in pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo Validator::make([], ['conta' => 'required'])->errors()->first();")" "O campo conta é obrigatório."
+
+echo
 echo "== Docs"
 
 check "LICENSE is MIT, 2026, with the author" "$(head -3 LICENSE | grep -c -e '^MIT License$' -e '^Copyright (c) 2026 Rodrigo Dias$')" "2"
@@ -214,6 +230,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  7. Labels: the Criar regra modal button says "Criar regra"; the transaction detail says "ID";
     Contas > Conciliar manualmente has a "Conciliar" button; Conciliar agora with nothing to match
     says "Nenhuma conta conciliada" (1: "1 conta conciliada", more: "N contas conciliadas").
+ 8. User menu (top right): "English" switches the panel to English and stays on the same page;
+    the same item then says "Português". Leave a required field empty in a form: the message
+    follows the chosen language.
 TXT
 
 [ "$fails" -eq 0 ]
