@@ -210,6 +210,7 @@ check "import:statement rejects a bad header in pt_BR (CLI)" "$(docker compose e
 rm -f storage/app/smoke-bad.csv
 check "same rejection in English" "$(app_php <<<"<?php $BOOT App::setLocale('en'); try { app(App\Actions\ImportStatement::class)->handle(base_path('composer.json'), 'Smoke', 'x.csv'); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(); }")" "The header must start with data;descricao;valor."
 check "Bills menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\Bills\BillResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\Bills\BillResource::getNavigationLabel();")" "Contas / Bills"
+check "Rules menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\CategoryRules\CategoryRuleResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\CategoryRules\CategoryRuleResource::getNavigationLabel();")" "Regras / Rules"
 check "manual reconcile of a non-candidate, pt_BR / en (rolled back)" "$(app_php <<<"<?php $BOOT DB::beginTransaction(); \$b = App\Models\Bill::create(['counterparty' => 'Smoke', 'amount_cents' => 1, 'due_on' => now()]); foreach (['pt_BR', 'en'] as \$l) { App::setLocale(\$l); try { app(App\Actions\ReconcileBills::class)->manually(\$b, 0); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(), ' | '; } } DB::rollBack();")" "Escolha uma das transações candidatas. | Pick one of the candidate transactions. | "
 
 echo
@@ -254,6 +255,7 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
 11. In English, Bills: menu, Reconcile now (and its count notice), New bill, columns, To pay/To receive,
     Open/Paid, the bill form (an amount of 0 shows the English error), Reconcile manually with its
     description, tooltip and Reconcile button.
+12. In English, Rules: menu, columns (Pattern, Category, Created at) and the Delete modal text.
 TXT
 
 [ "$fails" -eq 0 ]

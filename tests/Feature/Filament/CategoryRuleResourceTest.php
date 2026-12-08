@@ -71,3 +71,29 @@ it('has no create or edit: a rule is created from a transaction and changed by d
     expect(array_keys(CategoryRuleResource::getPages()))->toBe(['index'])
         ->and(CategoryRuleResource::canCreate())->toBeFalse();
 });
+
+// One locale per test: the panel keeps its navigation for the whole process, and each real request is a new one.
+it('shows the rules screen in pt-BR by default', function () {
+    ruleFor('vivo fixo', 'Telecom');
+
+    $this->get('/admin/category-rules')->assertOk()
+        ->assertSee('Regras')->assertSee('Padrão')->assertSee('Criada em');
+});
+
+it('shows the rules screen in English when chosen', function () {
+    ruleFor('vivo fixo', 'Telecom');
+
+    $this->withSession(['locale' => 'en'])->get('/admin/category-rules')->assertOk()
+        ->assertSee('Rules')->assertSee('Pattern')->assertSee('Created at')
+        ->assertDontSee('Regras')->assertDontSee('Criada em');
+});
+
+it('explains in English that deleting keeps the labels', function () {
+    app()->setLocale('en');
+    $rule = ruleFor('vivo fixo', 'Telecom');
+
+    $page = Livewire::test(ListCategoryRules::class)->mountAction(TestAction::make('delete')->table($rule));
+
+    expect($page->instance()->getMountedAction()->getModalDescription())
+        ->toBe('The transactions this rule already labeled keep their category; only the next imports stop using it.');
+});

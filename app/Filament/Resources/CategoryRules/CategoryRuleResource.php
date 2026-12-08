@@ -22,13 +22,22 @@ class CategoryRuleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedBolt;
 
-    protected static ?string $modelLabel = 'regra';
-
-    protected static ?string $pluralModelLabel = 'regras';
-
-    protected static ?string $navigationLabel = 'Regras';
-
     protected static ?int $navigationSort = 5;
+
+    public static function getModelLabel(): string
+    {
+        return __('rule');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('rules');
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return __('Rules');
+    }
 
     public static function canCreate(): bool
     {
@@ -39,14 +48,14 @@ class CategoryRuleResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('pattern')->label('Padrão')->searchable()->wrap(),
-                TextColumn::make('category.name')->label('Categoria'),
-                TextColumn::make('created_at')->label('Criada em')->date('d/m/Y')->sortable(),
+                TextColumn::make('pattern')->label(__('Pattern'))->searchable()->wrap(),
+                TextColumn::make('category.name')->label(__('Category')),
+                TextColumn::make('created_at')->label(__('Created at'))->date('d/m/Y')->sortable(),
             ])
             ->defaultSort('created_at', 'desc')
             ->recordActions([
                 DeleteAction::make()
-                    ->modalDescription('As transações que esta regra já rotulou continuam com a categoria; só as próximas importações deixam de usá-la.'),
+                    ->modalDescription(__('The transactions this rule already labeled keep their category; only the next imports stop using it.')),
             ]);
     }
 
