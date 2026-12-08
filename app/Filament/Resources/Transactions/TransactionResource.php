@@ -97,7 +97,7 @@ class TransactionResource extends Resource
                     ->label('Criar regra')
                     ->icon(Heroicon::OutlinedBolt)
                     ->color('gray')
-                    ->modalDescription('Toda transação cuja descrição contiver o padrão recebe a categoria, sem passar pelo LLM.')
+                    ->modalDescription('Toda transação cuja descrição contiver o padrão recebe a categoria, sem passar pelo LLM. Vale também para as já importadas que vieram do LLM ou estão sem categoria; as que você rotulou não mudam.')
                     ->schema([
                         TextInput::make('pattern')
                             ->label('Padrão')
@@ -119,8 +119,16 @@ class TransactionResource extends Resource
                         'category_id' => $record->category_id,
                     ])
                     ->action(function (array $data) {
-                        CategoryRule::create(['pattern' => $data['pattern'], 'category_id' => (int) $data['category_id']]);
-                        Notification::make()->title('Regra criada')->success()->send();
+                        $updated = CategoryRule::create(['pattern' => $data['pattern'], 'category_id' => (int) $data['category_id']])->applyToExisting();
+                        Notification::make()
+                            ->title('Regra criada')
+                            ->body(match ($updated) {
+                                0 => 'Nenhuma transação atualizada.',
+                                1 => '1 transação atualizada.',
+                                default => "{$updated} transações atualizadas.",
+                            })
+                            ->success()
+                            ->send();
                     }),
             ]);
     }

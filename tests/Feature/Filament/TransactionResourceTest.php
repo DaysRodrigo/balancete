@@ -287,3 +287,16 @@ it('hides Confirmar in the detail of a user label', function () {
         ->assertActionHidden('confirm')
         ->assertActionVisible('correct');
 });
+
+it('applies a new rule to the existing matches and says how many changed', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO PAPELARIA FICTICIA', ['category_id' => categoryId('Outras despesas'), 'category_source' => 'llm', 'confidence' => 0.3]);
+    $other = panelTransaction($this->import, 'PAG BOLETO PAPELARIA FICTICIA 2', ['category_id' => categoryId('Outras despesas'), 'category_source' => 'llm', 'confidence' => 0.3]);
+
+    Livewire::test(ListTransactions::class)
+        ->set('activeTab', 'all')
+        ->callAction(TestAction::make('createRule')->table($transaction), data: ['pattern' => 'papelaria ficticia', 'category_id' => categoryId('Fornecedores')])
+        ->assertHasNoActionErrors();
+
+    Notification::assertNotified(Notification::make()->title('Regra criada')->body('2 transações atualizadas.')->success());
+    expect($other->fresh()->category_source)->toBe('rule');
+});

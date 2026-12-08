@@ -33,6 +33,25 @@ class CategoryRule extends Model
             ->first();
     }
 
+    /**
+     * Labels the existing transactions this rule matches, as if it had existed at import.
+     * Only LLM guesses and uncategorized rows: a user label or another rule was a choice.
+     *
+     * @return int how many transactions changed
+     */
+    public function applyToExisting(): int
+    {
+        return Transaction::query()
+            ->whereRaw('position(? in description_normalized) > 0', [$this->pattern])
+            ->where(fn ($q) => $q->whereNull('category_id')->orWhere('category_source', 'llm'))
+            ->update([
+                'category_id' => $this->category_id,
+                'category_source' => 'rule',
+                'confidence' => 1,
+                'reason' => "Rule #{$this->id}",
+            ]);
+    }
+
     /** True once the user labeled this description with this category enough times and no rule covers it yet. */
     public static function shouldSuggestFor(Transaction $transaction): bool
     {
