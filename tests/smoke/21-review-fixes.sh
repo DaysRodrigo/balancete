@@ -176,6 +176,13 @@ else
 fi
 
 echo
+echo "== Chat answers in the language of the question (informational: the model varies)"
+check "prompt asks for the language of the question" "$(grep -c 'Answer in the language of the question' app/Ai/AskQuestion.php)" "1"
+en=$(docker compose exec -T app php artisan balancete:ask "Which supplier did I pay the most in 2026?" 2>&1 | tr -d '\r' | sed -n 's/^Answer: //p' | head -1)
+echo "    answer: ${en:0:140}"
+info "English answer keeps R$ 1.234,56 amounts" "$(grep -qE 'R\$ [0-9]{1,3}(\.[0-9]{3})*,[0-9]{2}' <<<"$en" && ! grep -qE 'R\$ [0-9]{1,3}(,[0-9]{3})+\.[0-9]{2}' <<<"$en" && echo yes || echo no)" "the amount check reads only this format"
+
+echo
 echo "== Panel"
 
 check "route admin/transactions/{record} (detail)" "$(docker compose exec -T app php artisan route:list --path=admin/transactions 2>/dev/null | grep -c 'admin/transactions/{record}')" "1"
@@ -260,7 +267,7 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
 12. In English, Rules: menu, columns (Pattern, Category, Created at) and the Delete modal text.
 13. In English, Questions: menu, title, field, placeholder and Ask button; after a question, the
     Answer and Sources blocks, tool labels and lines ("(N transactions)") are in English.
-    The answer text itself is still in Portuguese: the prompt asks for it (decided with A2).
+    Ask in English: the answer comes in English with amounts as R$ 1.234,56; ask in Portuguese: in Portuguese.
     Stop Ollama (docker compose stop ollama) and ask: the error notice follows the language.
 TXT
 

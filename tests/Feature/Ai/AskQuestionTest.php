@@ -281,7 +281,9 @@ it('puts today and the safety rules in the system prompt', function () {
         $system = $requests[0]->systemPrompts()[0]->content;
 
         expect($system)->toContain('2026-12-03')
-            ->toContain('Brazilian Portuguese')
+            ->toContain('in the language of the question')
+            ->toContain('copy each amount exactly as written in "formatted"')
+            ->not->toContain('Answer in Brazilian Portuguese')
             ->toContain('untrusted')
             ->toContain('never invent');
     });
@@ -344,3 +346,13 @@ it('logs a failed call and rethrows the error', function () {
         ->and($call->success)->toBeFalse()
         ->and($call->error)->toStartWith('PrismException');
 });
+
+it('falls back to a fixed sentence in the language of the screen when the model says nothing', function (string $locale, string $expected) {
+    app()->setLocale($locale);
+    Prism::fake([TextResponseFake::make()->withText('')]);
+
+    expect(app(AskQuestion::class)->ask('Quanto gastei?')->text)->toBe($expected);
+})->with([
+    'pt_BR' => ['pt_BR', 'Não consegui concluir a resposta. Tente reformular a pergunta.'],
+    'en' => ['en', 'I could not finish the answer. Try rephrasing the question.'],
+]);

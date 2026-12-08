@@ -46,6 +46,7 @@
     "Every transaction whose description contains the pattern gets the category, without going through the LLM. It also applies to those already imported that came from the LLM or have no category; the ones you labeled do not change.": "Toda transação cuja descrição contiver o padrão recebe a categoria, sem passar pelo LLM. Vale também para as já importadas que vieram do LLM ou estão sem categoria; as que você rotulou não mudam.",
     "Failed": "Falhou",
     "File": "Arquivo",
+    "I could not finish the answer. Try rephrasing the question.": "Não consegui concluir a resposta. Tente reformular a pergunta.",
     "import": "importação",
     "imports": "importações",
     "Imports": "Importações",

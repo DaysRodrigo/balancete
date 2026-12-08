@@ -416,5 +416,244 @@
                 "latency_ms": 14244
             }
         ]
+    },
+    {
+        "eval": "questions",
+        "ran_at": "2026-12-08T12:53:13-03:00",
+        "model": "qwen2.5:3b",
+        "today": "2026-12-31",
+        "question_count": 17,
+        "tool_correct": 9,
+        "tool_accuracy": 0.5294,
+        "value_correct": 8,
+        "value_accuracy": 0.4706,
+        "both_correct": 6,
+        "both_accuracy": 0.3529,
+        "llm": {
+            "calls": 17,
+            "failed_calls": 0,
+            "prompt_tokens": 11763,
+            "completion_tokens": 2045,
+            "total_tokens": 13808,
+            "mean_tokens_per_question": 812.2,
+            "mean_latency_ms_per_question": 17514
+        },
+        "questions": [
+            {
+                "id": "q01",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    172069
+                ],
+                "latency_ms": 31978
+            },
+            {
+                "id": "q02",
+                "tools": [
+                    "sum_by_category"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 7142
+            },
+            {
+                "id": "q03",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": true,
+                "amounts_cents": [
+                    3141571
+                ],
+                "latency_ms": 21344
+            },
+            {
+                "id": "q04",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": true,
+                "amounts_cents": [
+                    141849
+                ],
+                "latency_ms": 21718
+            },
+            {
+                "id": "q05",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    4694908
+                ],
+                "latency_ms": 18304
+            },
+            {
+                "id": "q06",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    2843877
+                ],
+                "latency_ms": 23020
+            },
+            {
+                "id": "q07",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    4122046
+                ],
+                "latency_ms": 22037
+            },
+            {
+                "id": "q08",
+                "tools": [],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [],
+                "latency_ms": 5244
+            },
+            {
+                "id": "q09",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    9990
+                ],
+                "latency_ms": 11126
+            },
+            {
+                "id": "q10",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    465318
+                ],
+                "latency_ms": 18497
+            },
+            {
+                "id": "q11",
+                "tools": [
+                    "list_transactions"
+                ],
+                "tool_ok": false,
+                "value_ok": false,
+                "amounts_cents": [
+                    999900
+                ],
+                "latency_ms": 11261
+            },
+            {
+                "id": "q12",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    535880,
+                    435903,
+                    400000,
+                    356856,
+                    304880,
+                    2127119
+                ],
+                "latency_ms": 24451
+            },
+            {
+                "id": "q13",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    895462,
+                    881114
+                ],
+                "latency_ms": 14116
+            },
+            {
+                "id": "q14",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": false,
+                "amounts_cents": [
+                    2400000,
+                    1024481,
+                    606665,
+                    593931,
+                    535880,
+                    4560556
+                ],
+                "latency_ms": 28574
+            },
+            {
+                "id": "q15",
+                "tools": [
+                    "top_counterparties"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    2401224,
+                    2339719
+                ],
+                "latency_ms": 14595
+            },
+            {
+                "id": "q16",
+                "tools": [
+                    "open_bills"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    51780,
+                    38790,
+                    12990
+                ],
+                "latency_ms": 13038
+            },
+            {
+                "id": "q17",
+                "tools": [
+                    "open_bills"
+                ],
+                "tool_ok": true,
+                "value_ok": true,
+                "amounts_cents": [
+                    451780,
+                    12990,
+                    38790,
+                    400000
+                ],
+                "latency_ms": 11323
+            }
+        ]
     }
 ]
