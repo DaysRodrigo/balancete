@@ -40,7 +40,7 @@ it('categorizes every transaction of the batch', function () {
 
 it('keeps going after one transaction fails and logs only its id', function () {
     Log::spy();
-    $failing = batchTransaction($this->import, 'PIX JOAO DA SILVA CPF 123.456.789-09');
+    $failing = batchTransaction($this->import, 'PIX JOAO DA SILVA CPF 123.456.789-00');
     $ok = batchTransaction($this->import, 'PAG ENEL');
     // Fails with an exception whose message quotes the description, as a driver error might.
     app()->instance(Categorizer::class, new class implements Categorizer

@@ -170,27 +170,6 @@ it('keeps ride apps and fee refunds within realistic amounts', function () {
         ->and($refunds->max())->toBeLessThanOrEqual(7_000);
 });
 
-/** Official check-digit test for an 11-digit CPF or 14-digit CNPJ. */
-function hasValidCheckDigits(string $digits): bool
-{
-    $weights = strlen($digits) === 11
-        ? [[10, 9, 8, 7, 6, 5, 4, 3, 2], [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]]
-        : [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
-
-    foreach ($weights as $w) {
-        $sum = 0;
-        foreach ($w as $i => $weight) {
-            $sum += (int) $digits[$i] * $weight;
-        }
-        $check = $sum % 11 < 2 ? 0 : 11 - $sum % 11;
-        if ((int) $digits[count($w)] !== $check) {
-            return false;
-        }
-    }
-
-    return true;
-}
-
 it('never writes a CPF or CNPJ with valid check digits', function () {
     $dir = generateDataset(2026);
     $text = file_get_contents("$dir/history.csv").file_get_contents("$dir/test.csv");

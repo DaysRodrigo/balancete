@@ -21,7 +21,7 @@ use Prism\Prism\ValueObjects\Embedding;
 use Prism\Prism\ValueObjects\EmbeddingsUsage;
 use Prism\Prism\ValueObjects\Usage;
 
-const LOG_DESCRIPTION = 'PIX ENVIADO JOAO FALSO CPF 123.456.789-09';
+const LOG_DESCRIPTION = 'PIX ENVIADO JOAO FALSO CPF 123.456.789-00';
 
 function validAnswer(int $in = 42, int $out = 7): StructuredResponseFake
 {
@@ -152,7 +152,7 @@ it('stores neither the description, the CPF nor the prompt in any column', funct
     $text = loggedText();
     expect(LlmCall::count())->toBe(3)
         ->and($text)->not->toContain('JOAO')
-        ->and($text)->not->toContain('123.456.789-09')
+        ->and($text)->not->toContain('123.456.789-00')
         ->and($text)->not->toContain('[CPF]')
         ->and($text)->not->toContain('ENEL')
         ->and($text)->not->toContain('untrusted');

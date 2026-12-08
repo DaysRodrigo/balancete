@@ -60,9 +60,9 @@ masked=$(app_php <<'PHP'
 require 'vendor/autoload.php';
 $m = new App\Ai\SensitiveDataMasker;
 foreach ([
-    'PIX 803 802 851 18 ELAINE',
-    'PIX 803.802.851/18 ELAINE',
-    'PIX 07 389 136 0001 84 SOARES',
+    'PIX 803 802 851 19 ELAINE',
+    'PIX 803.802.851/19 ELAINE',
+    'PIX 07 389 136 0001 85 SOARES',
     'TED CONTA 12.345-6 JOAO',
     'TED CC 1.234.567-8',
     'TED CONTA 12345-6, MARIA',
@@ -85,7 +85,7 @@ echo
 echo "== Failed queries in the log"
 
 marker="SMOKE$(date +%s)"
-docker compose exec -T app php artisan tinker --execute="try { DB::select('select * from transactions where id = ?', ['$marker 803.802.851-18']); } catch (Throwable \$e) { report(\$e); }" >/dev/null 2>&1
+docker compose exec -T app php artisan tinker --execute="try { DB::select('select * from transactions where id = ?', ['$marker 803.802.851-19']); } catch (Throwable \$e) { report(\$e); }" >/dev/null 2>&1
 last=$(docker compose exec -T app tail -n 1 storage/logs/laravel.log | tr -d '\r')
 check "last log line is the sanitized message" "$(grep -o 'Database query failed.' <<<"$last")" "Database query failed."
 check "last log line has the SQL with placeholders" "$(grep -c 'where id = ?' <<<"$last")" "1"

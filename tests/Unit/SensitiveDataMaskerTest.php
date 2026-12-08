@@ -10,22 +10,22 @@ function mask(string $text): string
 it('masks a CPF with and without punctuation', function (string $text, string $expected) {
     expect(mask($text))->toBe($expected);
 })->with([
-    'formatted' => ['PIX RECEBIDO 803.802.851-18 ELAINE SERNA', 'PIX RECEBIDO [CPF] ELAINE SERNA'],
-    'digits only' => ['PIX RECEBIDO 80380285118 ELAINE SERNA', 'PIX RECEBIDO [CPF] ELAINE SERNA'],
-    'at the start' => ['803.802.851-18 PIX', '[CPF] PIX'],
-    'glued to a dash' => ['PIX-80380285118', 'PIX-[CPF]'],
-    'spaced' => ['PIX 803 802 851 18 ELAINE', 'PIX [CPF] ELAINE'],
-    'slash before check digits' => ['PIX 803.802.851/18 ELAINE', 'PIX [CPF] ELAINE'],
-    'space before check digits' => ['PIX 803.802.851 18 ELAINE', 'PIX [CPF] ELAINE'],
+    'formatted' => ['PIX RECEBIDO 803.802.851-19 ELAINE SERNA', 'PIX RECEBIDO [CPF] ELAINE SERNA'],
+    'digits only' => ['PIX RECEBIDO 80380285119 ELAINE SERNA', 'PIX RECEBIDO [CPF] ELAINE SERNA'],
+    'at the start' => ['803.802.851-19 PIX', '[CPF] PIX'],
+    'glued to a dash' => ['PIX-80380285119', 'PIX-[CPF]'],
+    'spaced' => ['PIX 803 802 851 19 ELAINE', 'PIX [CPF] ELAINE'],
+    'slash before check digits' => ['PIX 803.802.851/19 ELAINE', 'PIX [CPF] ELAINE'],
+    'space before check digits' => ['PIX 803.802.851 19 ELAINE', 'PIX [CPF] ELAINE'],
 ]);
 
 it('masks a CNPJ with and without punctuation', function (string $text, string $expected) {
     expect(mask($text))->toBe($expected);
 })->with([
-    'formatted' => ['PIX RECEBIDO 07.389.136/0001-84 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
-    'digits only' => ['PIX RECEBIDO 07389136000184 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
-    'at the end' => ['TED ENVIADA 75.845.089/0001-96', 'TED ENVIADA [CNPJ]'],
-    'spaced' => ['PIX 07 389 136 0001 84 SOARES', 'PIX [CNPJ] SOARES'],
+    'formatted' => ['PIX RECEBIDO 07.389.136/0001-85 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
+    'digits only' => ['PIX RECEBIDO 07389136000185 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
+    'at the end' => ['TED ENVIADA 75.845.089/0001-97', 'TED ENVIADA [CNPJ]'],
+    'spaced' => ['PIX 07 389 136 0001 85 SOARES', 'PIX [CNPJ] SOARES'],
 ]);
 
 it('masks bank branch and account numbers keeping the labels', function (string $text, string $expected) {
@@ -46,7 +46,7 @@ it('masks bank branch and account numbers keeping the labels', function (string 
 ]);
 
 it('masks several documents in the same text', function () {
-    expect(mask('TED 803.802.851-18 PARA 07.389.136/0001-84 AG 1234 CC 12345-6 E 80380285118'))
+    expect(mask('TED 803.802.851-19 PARA 07.389.136/0001-85 AG 1234 CC 12345-6 E 80380285119'))
         ->toBe('TED [CPF] PARA [CNPJ] AG [AGENCIA] CC [CONTA] E [CPF]');
 });
 
@@ -92,5 +92,5 @@ it('masks every CPF and CNPJ in the evaluation dataset', function () {
 });
 
 it('still masks when the text has invalid UTF-8', function () {
-    expect(mask("PIX \xC3 803.802.851-18 AG 1234"))->toBe('PIX ? [CPF] AG [AGENCIA]');
+    expect(mask("PIX \xC3 803.802.851-19 AG 1234"))->toBe('PIX ? [CPF] AG [AGENCIA]');
 });

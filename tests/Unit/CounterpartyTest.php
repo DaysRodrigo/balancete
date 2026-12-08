@@ -13,9 +13,9 @@ it('extracts the counterparty from a statement description', function (string $d
 })->with([
     ['PAG BOLETO ENEL', 'enel'],
     ['PAG BOLETO CEMIG', 'cemig'],
-    ['PIX RECEBIDO 803.802.851-18 ELAINE SERNA', 'elaine serna'],
-    ['PIX RECEBIDO 80380285118 ELAINE SERNA', 'elaine serna'],
-    ['PIX RECEBIDO 07.389.136/0001-84 SOARES COMERCIO LTDA', 'soares comercio ltda'],
+    ['PIX RECEBIDO 803.802.851-19 ELAINE SERNA', 'elaine serna'],
+    ['PIX RECEBIDO 80380285119 ELAINE SERNA', 'elaine serna'],
+    ['PIX RECEBIDO 07.389.136/0001-85 SOARES COMERCIO LTDA', 'soares comercio ltda'],
     ['PIX ENVIADO [CPF] RAISSA PACHECO', 'raissa pacheco'],
     ['PIX RECEBIDO KAMILA GARCIA', 'kamila garcia'],
     ['DEBITO AUTOMATICO VIVO FIBRA', 'vivo fibra'],
@@ -32,7 +32,7 @@ it('extracts the counterparty from a statement description', function (string $d
 
 it('keeps the description when stripping would leave nothing', function () {
     expect(counterpartyOf('PAG BOLETO'))->toBe('pag boleto')
-        ->and(counterpartyOf('PIX RECEBIDO 803.802.851-18'))->toBe('pix recebido');
+        ->and(counterpartyOf('PIX RECEBIDO 803.802.851-19'))->toBe('pix recebido');
 });
 
 it('does not strip a prefix that is only the start of a word', function () {

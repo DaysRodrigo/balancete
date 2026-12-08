@@ -99,7 +99,7 @@ class TopCounterparties
     }
 
     /**
-     * "pix recebido 803.802.851-18 elaine serna" is "elaine serna": documents and the
+     * "pix recebido 803.802.851-19 elaine serna" is "elaine serna": documents and the
      * prefix go. Takes a normalized description; a lone prefix is kept as it is.
      */
     public static function counterpartyOf(string $normalized): string

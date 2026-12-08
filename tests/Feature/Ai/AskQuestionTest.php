@@ -293,14 +293,14 @@ it('puts today and the safety rules in the system prompt', function () {
 it('masks CPF, CNPJ and account numbers in the question before the prompt', function () {
     $fake = Prism::fake([TextResponseFake::make()->withText('ok')]);
 
-    app(AskQuestion::class)->ask('Quanto paguei ao CPF 803.802.851-18 e ao 07.389.136/0001-84 na conta 12345-6?');
+    app(AskQuestion::class)->ask('Quanto paguei ao CPF 803.802.851-19 e ao 07.389.136/0001-85 na conta 12345-6?');
 
     $fake->assertRequest(function (array $requests) {
         $sent = $requests[0]->prompt().json_encode($requests[0]->messages());
 
         expect($requests[0]->prompt())->toContain('[CPF]')->toContain('[CNPJ]')->toContain('[CONTA]')
-            ->and($sent)->not->toContain('803.802.851-18')
-            ->not->toContain('07.389.136/0001-84')
+            ->and($sent)->not->toContain('803.802.851-19')
+            ->not->toContain('07.389.136/0001-85')
             ->not->toContain('12345-6');
     });
 });
@@ -325,7 +325,7 @@ it('accepts a question of exactly 500 characters', function () {
 it('logs the call as chat in llm_calls without the question', function () {
     Prism::fake([TextResponseFake::make()->withText('ok')->withUsage(new Usage(321, 12))]);
 
-    app(AskQuestion::class)->ask('Quanto paguei a JOAO FALSO 803.802.851-18?');
+    app(AskQuestion::class)->ask('Quanto paguei a JOAO FALSO 803.802.851-19?');
 
     $call = LlmCall::sole();
     expect($call->purpose)->toBe('chat')
@@ -334,7 +334,7 @@ it('logs the call as chat in llm_calls without the question', function () {
         ->and($call->output_tokens)->toBe(12)
         ->and($call->prompt_hash)->toMatch('/^[0-9a-f]{64}$/')
         ->and(json_encode($call->toArray()))->not->toContain('JOAO FALSO')
-        ->not->toContain('803.802.851-18');
+        ->not->toContain('803.802.851-19');
 });
 
 it('logs a failed call and rethrows the error', function () {

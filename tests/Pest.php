@@ -135,3 +135,24 @@ function chatMessages(int $n): array
 {
     return Http::recorded(fn (HttpRequest $request) => str_ends_with($request->url(), '/api/chat'))[$n][0]->data()['messages'];
 }
+
+/** Official check-digit test for an 11-digit CPF or 14-digit CNPJ. */
+function hasValidCheckDigits(string $digits): bool
+{
+    $weights = strlen($digits) === 11
+        ? [[10, 9, 8, 7, 6, 5, 4, 3, 2], [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]]
+        : [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
+
+    foreach ($weights as $w) {
+        $sum = 0;
+        foreach ($w as $i => $weight) {
+            $sum += (int) $digits[$i] * $weight;
+        }
+        $check = $sum % 11 < 2 ? 0 : 11 - $sum % 11;
+        if ((int) $digits[count($w)] !== $check) {
+            return false;
+        }
+    }
+
+    return true;
+}

@@ -62,8 +62,8 @@ it('only accepts open or paid as status', function () {
 })->throws(QueryException::class);
 
 it('masks CPF, CNPJ and account numbers in the counterparty', function () {
-    bill('JOAO FALSO 803.802.851-18', 100, '2026-12-01');
-    bill('LOJA FALSA 07.389.136/0001-84', 100, '2026-12-02');
+    bill('JOAO FALSO 803.802.851-19', 100, '2026-12-01');
+    bill('LOJA FALSA 07.389.136/0001-85', 100, '2026-12-02');
     bill('ALUGUEL CONTA 12345-6', 100, '2026-12-03');
 
     $counterparties = collect((new OpenBills)->handle([])['bills'])->pluck('counterparty')->all();

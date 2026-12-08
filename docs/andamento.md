@@ -7,7 +7,7 @@
 - Chat responde no idioma da pergunta e copia valores no formato R$ 1.234,56 (eval 3B: valor certo 8/17, antes 7/17).
 - A2: `reason` do LLM pedido em pt-BR (eval 3B few-shot igual: 94%, 36 diretas a 97,2%); README cita gravar nos dois idiomas como próximo passo. Idioma encerrado.
 - Prints em `docs/screenshots/` (inglês, tema escuro). Painel em largura total; botão do modal Correct nomeado.
-- Larastan nível 5 + `shipmonk/dead-code-detector`: 37 achados, nenhuma API inventada; 2 códigos mortos e 3 pontos corrigidos, tipos declarados nos models, mágica do framework silenciada com motivo no `phpstan.neon`. 0 erros.
+- Larastan nível 5 + dead-code-detector: 0 erros (nenhuma API inventada; 2 mortos e 3 pontos corrigidos). `seguranca` final: pode publicar; CPF/CNPJ válidos tirados dos testes (teste barra novos), issue #20 sem "portfolio"; aceitos: números antigos no histórico e nomes dos arquivos privados citados.
 - Banco de dev (demo dos prints): history (150) + test.csv na "Conta principal", 8 contas (3 conciliadas), regras ifood/posto/tarifa.
 
 ## Próximo passo
