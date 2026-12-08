@@ -655,5 +655,138 @@
                 "latency_ms": 11323
             }
         ]
+    },
+    {
+        "ran_at": "2026-12-08T13:10:34-03:00",
+        "model": "qwen2.5:3b",
+        "fewshot": true,
+        "review_threshold": 0.7,
+        "history_count": 150,
+        "test_count": 50,
+        "count": 50,
+        "correct": 47,
+        "accuracy": 0.94,
+        "per_category": [
+            {
+                "category": "Alimentação",
+                "count": 9,
+                "correct": 9,
+                "accuracy": 1
+            },
+            {
+                "category": "Aluguel",
+                "count": 2,
+                "correct": 2,
+                "accuracy": 1
+            },
+            {
+                "category": "Energia",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Fornecedores",
+                "count": 7,
+                "correct": 7,
+                "accuracy": 1
+            },
+            {
+                "category": "Impostos",
+                "count": 3,
+                "correct": 3,
+                "accuracy": 1
+            },
+            {
+                "category": "Outras despesas",
+                "count": 6,
+                "correct": 4,
+                "accuracy": 0.6667
+            },
+            {
+                "category": "Outras receitas",
+                "count": 2,
+                "correct": 2,
+                "accuracy": 1
+            },
+            {
+                "category": "Tarifas bancárias",
+                "count": 3,
+                "correct": 2,
+                "accuracy": 0.6667
+            },
+            {
+                "category": "Telecom",
+                "count": 1,
+                "correct": 1,
+                "accuracy": 1
+            },
+            {
+                "category": "Transporte",
+                "count": 5,
+                "correct": 5,
+                "accuracy": 1
+            },
+            {
+                "category": "Vendas",
+                "count": 11,
+                "correct": 11,
+                "accuracy": 1
+            }
+        ],
+        "top_confusions": [
+            {
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "count": 1
+            },
+            {
+                "expected": "Outras despesas",
+                "got": "Impostos",
+                "count": 1
+            },
+            {
+                "expected": "Tarifas bancárias",
+                "got": "Energia",
+                "count": 1
+            }
+        ],
+        "review": {
+            "count": 14,
+            "correct": 12,
+            "accuracy": 0.8571,
+            "auto_count": 36,
+            "auto_correct": 35,
+            "auto_accuracy": 0.9722
+        },
+        "llm": {
+            "calls": 50,
+            "failed_calls": 0,
+            "prompt_tokens": 5368,
+            "completion_tokens": 3065,
+            "total_tokens": 8433,
+            "mean_tokens_per_transaction": 168.7,
+            "mean_latency_ms_per_transaction": 6075
+        },
+        "errors": [
+            {
+                "row": 21,
+                "expected": "Tarifas bancárias",
+                "got": "Energia",
+                "confidence": 1
+            },
+            {
+                "row": 25,
+                "expected": "Outras despesas",
+                "got": "Impostos",
+                "confidence": 0
+            },
+            {
+                "row": 42,
+                "expected": "Outras despesas",
+                "got": "Alimentação",
+                "confidence": 0.4
+            }
+        ]
     }
 ]

@@ -177,6 +177,10 @@ fi
 
 echo
 echo "== Chat answers in the language of the question (informational: the model varies)"
+check "categorizer prompt asks for the reason in pt-BR" "$(grep -c 'reason in Brazilian Portuguese' app/Ai/PrismCategorizer.php)" "1"
+reason=$(docker compose exec -T app php -r 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); App::setLocale("en"); echo app(App\Ai\PrismCategorizer::class)->categorize("UBER *TRIP", App\Models\Category::pluck("name")->all())->reason;' 2>/dev/null | tr -d '\r')
+echo "    reason (app in English): ${reason:0:140}"
+info "reason written in Portuguese" "$(grep -qiE '\b(transa[cç][aã]o|descri[cç][aã]o|indica|viagem|que|uma|de)\b' <<<"$reason" && echo yes || echo no)" "the model varies"
 check "prompt asks for the language of the question" "$(grep -c 'Answer in the language of the question' app/Ai/AskQuestion.php)" "1"
 en=$(docker compose exec -T app php artisan balancete:ask "Which supplier did I pay the most in 2026?" 2>&1 | tr -d '\r' | sed -n 's/^Answer: //p' | head -1)
 echo "    answer: ${en:0:140}"

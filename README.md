@@ -141,6 +141,7 @@ stdio is meant for a local client. A cloud-hosted client would receive the tool 
 - A clearer `sum_by_category` description, measured with the same eval, to fix the small model's tool choice for totals.
 - MCP over HTTP with a token (origin check, authentication, timeouts).
 - A filter by direction in `open_bills`, and undo for reconciliations.
+- The LLM reason of a category is written in Brazilian Portuguese, since the queue has no browser language to follow: in English the panel shows it as written. Next: ask the model for the reason in both languages and store both.
 - Accounts as their own table (name, bank), managed in the panel. Today an account is the name given at upload, picked from the ones already used.
 
 ## Built with AI-assisted development

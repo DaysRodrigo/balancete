@@ -19,6 +19,7 @@ Hardware: CPU only (WSL, no GPU), Ollama. The app limits each LLM request to 30 
 
 Few-shot examples retrieved with pgvector raised accuracy from 76% to 94% on qwen2.5:3b, and from 56% to 84% on qwen2.5:7b.
 Without examples, the confidence is capped at 0.5, so every transaction goes to the review queue.
+On 2026-12-08 the prompt started asking for the reason in Brazilian Portuguese (it is written in the queue, with no browser language to follow). The 3B few-shot run gave the same result: 94%, 36 sent straight through at 97.2%, no failed calls, 6.1 s per transaction.
 
 ## Questions (known numeric answers)
 

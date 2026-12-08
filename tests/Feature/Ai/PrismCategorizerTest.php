@@ -152,3 +152,15 @@ it('caps the answer at 150 tokens and uses its own categorization timeout', func
 it('defaults the categorization timeout to 30 seconds', function () {
     expect(config('services.ollama.categorize_timeout'))->toBe(30);
 });
+
+it('asks for the reason in Brazilian Portuguese, since it is written in the queue with no browser to follow', function () {
+    $fake = Prism::fake([structuredFake(['category' => 'Energia', 'confidence' => 0.9, 'reason' => 'x'])]);
+
+    app()->setLocale('en');
+    app(PrismCategorizer::class)->categorize('PAG BOLETO ENEL SP', categoryNames());
+
+    $fake->assertRequest(function (array $requests) {
+        expect($requests[0]->systemPrompts()[0]->content)->toContain('reason in Brazilian Portuguese')
+            ->and($requests[0]->schema()->toArray()['properties']['reason']['description'])->toContain('Brazilian Portuguese');
+    });
+});
