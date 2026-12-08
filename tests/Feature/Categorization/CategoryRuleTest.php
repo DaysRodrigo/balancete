@@ -62,7 +62,7 @@ it('labels the existing LLM and uncategorized matches when applied, never user o
 
     $llm = $make('COMPRA POSTO IPIRANGA 123', ['category_id' => $other->id, 'category_source' => 'llm', 'confidence' => 0.6, 'reason' => 'guess']);
     $none = $make('COMPRA Posto  Ipiranga');
-    $user = $make('COMPRA POSTO IPIRANGA 9', ['category_id' => $other->id, 'category_source' => 'user', 'confidence' => 1, 'reason' => 'Corrigido pelo usuário']);
+    $user = $make('COMPRA POSTO IPIRANGA 9', ['category_id' => $other->id, 'category_source' => 'user', 'confidence' => 1, 'reason' => Transaction::REASON_CORRECTED]);
     $byRule = $make('POSTO IPIRANGA LOJA', ['category_id' => $other->id, 'category_source' => 'rule', 'confidence' => 1, 'reason' => 'Rule #99']);
     $unrelated = $make('PAG BOLETO ENEL', ['category_id' => $other->id, 'category_source' => 'llm', 'confidence' => 0.6, 'reason' => 'guess']);
 

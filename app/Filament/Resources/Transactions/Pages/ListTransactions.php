@@ -15,10 +15,10 @@ class ListTransactions extends ListRecords
     public function getTabs(): array
     {
         return [
-            'review' => Tab::make('Revisar')
+            'review' => Tab::make(__('Review'))
                 ->badge(fn () => Transaction::needsReview()->count())
                 ->modifyQueryUsing(fn (Builder $query) => $query->needsReview()),
-            'all' => Tab::make('Todas'),
+            'all' => Tab::make(__('All')),
         ];
     }
 }

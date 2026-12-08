@@ -200,6 +200,10 @@ check "foreign Referer is not followed (open redirect)" "$(curl -s -o /dev/null 
 check "unknown locale" "$(curl -s -o /dev/null -w '%{http_code}' "$base/locale/fr")" "404"
 check "tool error stays English under pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo (new App\Tools\ListTransactions)->handle(['limit' => 999])['error'];")" "The limit field must not be greater than 50."
 check "form validation message in pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo Validator::make([], ['conta' => 'required'])->errors()->first();")" "O campo conta é obrigatório."
+check "fixed reason shown in pt_BR" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo (new App\Models\Transaction(['category_source' => 'user', 'reason' => App\Models\Transaction::REASON_CONFIRMED]))->displayReason();")" "Confirmado pelo usuário"
+check "rule reason shown in English" "$(app_php <<<"<?php $BOOT App::setLocale('en'); echo (new App\Models\Transaction(['category_source' => 'rule', 'reason' => 'Rule #7']))->displayReason(), ' | ', App::setLocale('pt_BR') ?? '', (new App\Models\Transaction(['category_source' => 'rule', 'reason' => 'Rule #7']))->displayReason();")" "Rule #7 | Regra #7"
+check "LLM reason never translated" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo (new App\Models\Transaction(['category_source' => 'llm', 'reason' => 'Confirmed by the user']))->displayReason();")" "Confirmed by the user"
+check "Transactions menu label in pt_BR / en" "$(app_php <<<"<?php $BOOT App::setLocale('pt_BR'); echo App\Filament\Resources\Transactions\TransactionResource::getNavigationLabel(), ' / '; App::setLocale('en'); echo App\Filament\Resources\Transactions\TransactionResource::getNavigationLabel();")" "Transações / Transactions"
 
 echo
 echo "== Docs"
@@ -233,6 +237,10 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  8. User menu (top right): "English" switches the panel to English and stays on the same page;
     the same item then says "Português". Leave a required field empty in a form: the message
     follows the chosen language.
+ 9. In English, Transactions: menu, tabs (Review/All), columns, filters, Confirm/Correct/Create rule
+    and their modals and notifications are all in English; Reason shows "Rule #N" and
+    "Confirmed by the user". Back in Português, the same screen is all in pt-BR. Old rows confirmed
+    before this change keep "Confirmado pelo usuário" in both languages (stored text, dev data only).
 TXT
 
 [ "$fails" -eq 0 ]

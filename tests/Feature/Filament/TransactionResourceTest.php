@@ -102,7 +102,7 @@ it('confirms the current category as a user label', function () {
     expect($transaction->category_id)->toBe(categoryId('Fornecedores'))
         ->and($transaction->category_source)->toBe('user')
         ->and($transaction->confidence)->toBe('1.00')
-        ->and($transaction->reason)->toBe('Confirmado pelo usuário')
+        ->and($transaction->reason)->toBe(Transaction::REASON_CONFIRMED)
         ->and(Transaction::needsReview()->count())->toBe(0);
 });
 
@@ -137,7 +137,7 @@ it('corrects to any category, even one of the other direction', function () {
     expect($transaction->category_id)->toBe(categoryId('Outras receitas'))
         ->and($transaction->category_source)->toBe('user')
         ->and($transaction->confidence)->toBe('1.00')
-        ->and($transaction->reason)->toBe('Corrigido pelo usuário');
+        ->and($transaction->reason)->toBe(Transaction::REASON_CORRECTED);
 });
 
 it('requires an existing category to correct', function () {
@@ -276,8 +276,8 @@ it('confirms and corrects from the detail, like the list', function () {
         ->callAction('correct', data: ['category_id' => categoryId('Outras despesas')])
         ->assertHasNoActionErrors();
 
-    expect($confirmed->fresh()->only(['category_source', 'reason']))->toBe(['category_source' => 'user', 'reason' => 'Confirmado pelo usuário'])
-        ->and($corrected->fresh()->only(['category_id', 'category_source', 'reason']))->toBe(['category_id' => categoryId('Outras despesas'), 'category_source' => 'user', 'reason' => 'Corrigido pelo usuário']);
+    expect($confirmed->fresh()->only(['category_source', 'reason']))->toBe(['category_source' => 'user', 'reason' => Transaction::REASON_CONFIRMED])
+        ->and($corrected->fresh()->only(['category_id', 'category_source', 'reason']))->toBe(['category_id' => categoryId('Outras despesas'), 'category_source' => 'user', 'reason' => Transaction::REASON_CORRECTED]);
 });
 
 it('hides Confirmar in the detail of a user label', function () {
@@ -315,4 +315,26 @@ it('labels the id as ID in the detail', function () {
     $html = Livewire::test(ViewTransaction::class, ['record' => $transaction->id])->html();
 
     expect($html)->toMatch('/>\s*ID\s*</')->not->toMatch('/>\s*Id\s*</');
+});
+
+it('shows the screen and the fixed reasons in pt-BR by default and in English when chosen', function () {
+    $rule = CategoryRule::create(['pattern' => 'vivo fixo', 'category_id' => categoryId('Telecom')]);
+    panelTransaction($this->import, 'PAG BOLETO VIVO FIXO', ['category_id' => categoryId('Telecom'), 'category_source' => 'rule', 'confidence' => 1, 'reason' => "Rule #{$rule->id}"]);
+    panelTransaction($this->import, 'PAG BOLETO DUVIDOSO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'user', 'confidence' => 1, 'reason' => Transaction::REASON_CONFIRMED]);
+    panelTransaction($this->import, 'PAG BOLETO OUTRO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.9, 'reason' => 'Confirmed by the user']);
+
+    $this->get('/admin/transactions?tab=all')->assertOk()
+        ->assertSee('Transações')->assertSee('Revisar')->assertSee('Descrição')->assertSee('Usuário')
+        ->assertSee("Regra #{$rule->id}")->assertSee('Confirmado pelo usuário');
+
+    $this->withSession(['locale' => 'en'])->get('/admin/transactions?tab=all')->assertOk()
+        ->assertSee('Transactions')->assertSee('Review')->assertSee('Description')->assertSee('User')
+        ->assertSee("Rule #{$rule->id}")->assertSee('Confirmed by the user')
+        ->assertDontSee('Descrição')->assertDontSee('Confirmado pelo usuário');
+});
+
+it('never translates the reason the LLM wrote, even when it looks like a fixed one', function () {
+    $transaction = panelTransaction($this->import, 'PAG BOLETO OUTRO', ['category_id' => categoryId('Fornecedores'), 'category_source' => 'llm', 'confidence' => 0.9, 'reason' => 'Confirmed by the user']);
+
+    expect($transaction->displayReason())->toBe('Confirmed by the user');
 });
