@@ -14,6 +14,9 @@ it('masks a CPF with and without punctuation', function (string $text, string $e
     'digits only' => ['PIX RECEBIDO 80380285118 ELAINE SERNA', 'PIX RECEBIDO [CPF] ELAINE SERNA'],
     'at the start' => ['803.802.851-18 PIX', '[CPF] PIX'],
     'glued to a dash' => ['PIX-80380285118', 'PIX-[CPF]'],
+    'spaced' => ['PIX 803 802 851 18 ELAINE', 'PIX [CPF] ELAINE'],
+    'slash before check digits' => ['PIX 803.802.851/18 ELAINE', 'PIX [CPF] ELAINE'],
+    'space before check digits' => ['PIX 803.802.851 18 ELAINE', 'PIX [CPF] ELAINE'],
 ]);
 
 it('masks a CNPJ with and without punctuation', function (string $text, string $expected) {
@@ -22,6 +25,7 @@ it('masks a CNPJ with and without punctuation', function (string $text, string $
     'formatted' => ['PIX RECEBIDO 07.389.136/0001-84 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
     'digits only' => ['PIX RECEBIDO 07389136000184 SOARES LTDA', 'PIX RECEBIDO [CNPJ] SOARES LTDA'],
     'at the end' => ['TED ENVIADA 75.845.089/0001-96', 'TED ENVIADA [CNPJ]'],
+    'spaced' => ['PIX 07 389 136 0001 84 SOARES', 'PIX [CNPJ] SOARES'],
 ]);
 
 it('masks bank branch and account numbers keeping the labels', function (string $text, string $expected) {
@@ -36,6 +40,9 @@ it('masks bank branch and account numbers keeping the labels', function (string 
     'AGÊNCIA uppercase' => ['TED AGÊNCIA 1234 CONTA 55555-0', 'TED AGÊNCIA [AGENCIA] CONTA [CONTA]'],
     'dotted labels' => ['TED AG. 1234 CC. 12345-6', 'TED AG. [AGENCIA] CC. [CONTA]'],
     'CONTA CORRENTE' => ['TED CONTA CORRENTE 12345-6', 'TED CONTA CORRENTE [CONTA]'],
+    'dotted account' => ['TED CONTA 12.345-6 JOAO', 'TED CONTA [CONTA] JOAO'],
+    'dotted long account' => ['TED CC 1.234.567-8', 'TED CC [CONTA]'],
+    'account before punctuation' => ['TED CONTA 12345-6, MARIA. CC 7654-3.', 'TED CONTA [CONTA], MARIA. CC [CONTA].'],
 ]);
 
 it('masks several documents in the same text', function () {
@@ -59,6 +66,9 @@ it('leaves text without documents unchanged', function (string $text) {
     'fifteen digits' => ['CODIGO 123456789012345'],
     'barcode' => ['PAG 34191790010104351004791020150008291070026000'],
     'empty' => [''],
+    'amount after CONTA' => ['PAG CONTA 1.234,56'],
+    'large amount after CONTA' => ['PAG CONTA 1.234.567,89'],
+    'phone number' => ['RECARGA 11 98765 4321'],
 ]);
 
 it('masks every CPF and CNPJ in the evaluation dataset', function () {
