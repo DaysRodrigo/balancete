@@ -16,11 +16,13 @@ class Reconciliation extends Model
         ];
     }
 
+    /** @return BelongsTo<Transaction, $this> */
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
     }
 
+    /** @return BelongsTo<Bill, $this> */
     public function bill(): BelongsTo
     {
         return $this->belongsTo(Bill::class);

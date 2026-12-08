@@ -7,10 +7,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Pgvector\Laravel\HasNeighbors;
 use Pgvector\Laravel\Vector;
 
+/** @property Carbon $occurred_on */
 class Transaction extends Model
 {
     use HasNeighbors;
@@ -87,16 +89,19 @@ class Transaction extends Model
         return in_array($this->reason, self::FIXED_REASONS, true) ? __($this->reason) : $this->reason;
     }
 
+    /** @return BelongsTo<Import, $this> */
     public function import(): BelongsTo
     {
         return $this->belongsTo(Import::class);
     }
 
+    /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    /** @return HasOne<Reconciliation, $this> */
     public function reconciliation(): HasOne
     {
         return $this->hasOne(Reconciliation::class);

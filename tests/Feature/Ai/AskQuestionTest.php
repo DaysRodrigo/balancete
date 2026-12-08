@@ -5,6 +5,7 @@ use App\Ai\AskQuestion;
 use App\Models\Bill;
 use App\Models\LlmCall;
 use App\Models\Transaction;
+use App\Support\RowCap;
 use App\Tools\OpenBills;
 use App\Tools\SumByCategory;
 use Illuminate\Support\Facades\Http;
@@ -212,8 +213,8 @@ it('offers list_transactions to the chat with a limit of at most 20', function (
     $fake->assertRequest(function (array $requests) {
         $list = collect($requests[0]->tools())->first(fn ($tool) => $tool->name() === 'list_transactions');
 
-        expect($list->parametersAsArray()['limit']['maximum'])->toBe(AskQuestion::MAX_LIST_ROWS)
-            ->and(AskQuestion::MAX_LIST_ROWS)->toBe(20);
+        expect($list->parametersAsArray()['limit']['maximum'])->toBe(RowCap::MAX_ROWS)
+            ->and(RowCap::MAX_ROWS)->toBe(20);
     });
 });
 

@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
+/** @property Carbon $due_on */
 class Bill extends Model
 {
     /** The database defaults, so a bill just created in memory already has them. */
@@ -20,6 +22,7 @@ class Bill extends Model
         ];
     }
 
+    /** @return HasOne<Reconciliation, $this> */
     public function reconciliation(): HasOne
     {
         return $this->hasOne(Reconciliation::class);

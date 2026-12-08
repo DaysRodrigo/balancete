@@ -230,6 +230,11 @@ check "every __() key has a pt_BR translation" "$(docker compose exec -T app php
 check "manual reconcile of a non-candidate, pt_BR / en (rolled back)" "$(app_php <<<"<?php $BOOT DB::beginTransaction(); \$b = App\Models\Bill::create(['counterparty' => 'Smoke', 'amount_cents' => 1, 'due_on' => now()]); foreach (['pt_BR', 'en'] as \$l) { App::setLocale(\$l); try { app(App\Actions\ReconcileBills::class)->manually(\$b, 0); } catch (Illuminate\Validation\ValidationException \$e) { echo collect(\$e->errors())->flatten()->first(), ' | '; } } DB::rollBack();")" "Escolha uma das transações candidatas. | Pick one of the candidate transactions. | "
 
 echo
+echo "== Static analysis (Larastan level 5 + dead-code detector)"
+check "phpstan analyse finds no errors" "$(docker compose exec -T app ./vendor/bin/phpstan analyse --no-progress --memory-limit=1G --error-format=raw 2>/dev/null | grep -c '^/')" "0"
+check "Larastan and dead-code detector are the official packages" "$(grep -A8 -E '"name": "(larastan/larastan|shipmonk/dead-code-detector)"' composer.lock | grep -cE 'github.com/(larastan/larastan|shipmonk-rnd/dead-code-detector)\.git')" "2"
+
+echo
 echo "== Docs"
 
 check "LICENSE is MIT, 2026, with the author" "$(head -3 LICENSE | grep -c -e '^MIT License$' -e '^Copyright (c) 2026 Rodrigo Dias$')" "2"

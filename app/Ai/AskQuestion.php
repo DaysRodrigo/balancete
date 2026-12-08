@@ -36,9 +36,6 @@ class AskQuestion
      */
     public const DEADLINE_SECONDS = 120;
 
-    /** Rows per list the model sees: enough to answer, small enough for the context window. */
-    public const MAX_LIST_ROWS = RowCap::MAX_ROWS;
-
     /** Ollama's default window is too small for the system prompt, 4 tool schemas and their results. */
     public const CONTEXT_TOKENS = 8192;
 

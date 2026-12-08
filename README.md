@@ -120,6 +120,7 @@ docker compose exec app php artisan balancete:ask "Quanto gastei com transporte 
 docker compose exec app php artisan eval:categorize --fewshot=on
 docker compose exec app php artisan eval:questions
 docker compose exec app php artisan test
+docker compose exec app ./vendor/bin/phpstan analyse --memory-limit=1G   # Larastan level 5 + dead code
 ```
 
 The UI is in Brazilian Portuguese and English: it opens in the browser language (Brazilian Portuguese otherwise) and the user menu switches it. The chat answers in the language of the question. The code is in English.

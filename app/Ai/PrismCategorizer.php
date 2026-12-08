@@ -32,7 +32,7 @@ class PrismCategorizer implements Categorizer
             name: 'categorization',
             description: 'Category of a bank transaction',
             properties: [
-                new EnumSchema('category', 'One of the allowed categories', array_values($categories)),
+                new EnumSchema('category', 'One of the allowed categories', $categories),
                 new NumberSchema('confidence', 'Confidence between 0 and 1', minimum: 0, maximum: 1),
                 new StringSchema('reason', 'Short reason, one sentence in Brazilian Portuguese'),
             ],

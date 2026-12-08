@@ -1,0 +1,50 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - vendor/shipmonk/dead-code-detector/rules.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+        - database
+        - routes
+        - config
+    ignoreErrors:
+        # Framework magic: called by reflection, so the dead-code detector sees no caller.
+        -
+            # Resolved by the container (app(...) and constructor injection).
+            identifier: shipmonk.deadMethod
+            message: '#::__construct$#'
+        -
+            # Livewire calls mount/form/ask and reads or writes the public properties.
+            identifiers: [shipmonk.deadMethod, shipmonk.deadProperty.neverRead]
+            path: app/Filament/Pages/Questions.php
+        -
+            # Filament injects $form into a page that has a form() schema.
+            identifier: property.notFound
+            message: '#Questions::\$form#'
+            path: app/Filament/Pages/Questions.php
+        -
+            # The queue worker reads $tries and $timeout.
+            identifier: shipmonk.deadProperty.neverRead
+            message: '#::\$(tries|timeout) is never read#'
+            paths: [app/Jobs/*]
+        -
+            # cpf() and cnpj() come from Faker's pt_BR provider through __call.
+            identifier: method.notFound
+            message: '#Faker\\Generator::(cpf|cnpj)\(\)#'
+            path: app/Console/Commands/GenerateDataset.php
+        -
+            # The pattern has a set-only Attribute (normalizes on write); reading uses the column.
+            identifier: property.notFound
+            message: '#CategoryRule::\$pattern#'
+            path: app/Models/CategoryRule.php
+        # Vendor types: pgvector's nearestNeighbors() and Filament's tab query return untyped builders.
+        -
+            identifier: argument.type
+            message: '#Collection<int,Illuminate\\Database\\Eloquent\\Model>::map\(\)#'
+            path: app/Actions/CategorizeTransaction.php
+        -
+            identifier: method.notFound
+            message: '#Builder::needsReview\(\)#'
+            path: app/Filament/Resources/Transactions/Pages/ListTransactions.php

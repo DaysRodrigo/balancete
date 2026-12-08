@@ -9,6 +9,8 @@ use Faker\Generator;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use LogicException;
 
 /**
  * Generates the fake labeled dataset used by the evals.
@@ -191,6 +193,8 @@ class GenerateDataset extends Command
                 return $category;
             }
         }
+
+        throw new LogicException('The category weights must add up to a positive total.');
     }
 
     private function fill(string $template): string
@@ -202,6 +206,7 @@ class GenerateDataset extends Command
             'RESTAURANTE' => $this->faker->lastName().' '.$this->faker->randomElement(self::RESTAURANT_SUFFIXES),
             'CPF' => $this->breakCheckDigit($this->faker->cpf()),
             'CNPJ' => $this->breakCheckDigit($this->faker->cnpj()),
+            default => throw new InvalidArgumentException("Unknown placeholder {{$m[1]}} in a template."),
         }, $template);
 
         return Str::upper(Str::ascii($text));
