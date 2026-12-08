@@ -142,6 +142,9 @@ echo
 echo "== Panel"
 
 check "route admin/transactions/{record} (detail)" "$(docker compose exec -T app php artisan route:list --path=admin/transactions 2>/dev/null | grep -c 'admin/transactions/{record}')" "1"
+rule_routes=$(docker compose exec -T app php artisan route:list --path=admin/category-rules 2>/dev/null | grep -o 'admin/category-rules[^ ]*' | sort -u | tr '\n' ' ' | sed 's/ $//')
+check "routes under admin/category-rules (list only)" "$rule_routes" "admin/category-rules"
+check "guest on /admin/category-rules is redirected" "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/admin/category-rules)" "302"
 
 echo
 if [ "$fails" -eq 0 ]; then echo "All checks passed."; else echo "$fails check(s) failed."; fi
@@ -155,6 +158,9 @@ Visual checks (by hand, at http://127.0.0.1:8000/admin):
  3. Corrigir in the detail: pick another category; the detail shows it with Origem Usuário.
  4. Criar regra on an LLM row that has look-alikes: the modal says it also applies to imported rows;
     after saving, the notification says how many transactions changed and those rows show Origem Regra.
+ 5. Menu Regras (last item): pattern, category and date of each rule, search by pattern, no "Nova regra".
+    Excluir a rule: the modal says labeled transactions keep their category; the rule leaves the list
+    and those transactions still show Origem Regra in Transações.
 TXT
 
 [ "$fails" -eq 0 ]
