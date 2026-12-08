@@ -72,3 +72,15 @@ it('completes the embeddings a failed run left behind', function () {
     expect(Transaction::whereNull('embedding')->count())->toBe(0)
         ->and(Transaction::count())->toBe(150);
 });
+
+it('records the import totals, and keeps them on a second run', function () {
+    $this->artisan('balancete:seed-history')->assertSuccessful();
+    $this->artisan('balancete:seed-history')->assertSuccessful();
+
+    expect(Import::sole()->only(['rows_read', 'rows_new', 'rows_duplicated', 'rows_failed']))->toBe([
+        'rows_read' => 150,
+        'rows_new' => 150,
+        'rows_duplicated' => 0,
+        'rows_failed' => 0,
+    ]);
+});

@@ -65,6 +65,15 @@ class LoadEvalDataset
             Transaction::insertOrIgnore($batch);
         }
 
+        // Counted from what this import owns, so a second run (same import) keeps the totals.
+        $new = Transaction::where('import_id', $import->id)->count();
+        $import->update([
+            'rows_read' => count($rows),
+            'rows_new' => $new,
+            'rows_duplicated' => count($rows) - $new,
+            'rows_failed' => 0,
+        ]);
+
         $stored = Transaction::whereIn('fingerprint', array_column(array_column($rows, 'insert'), 'fingerprint'))
             ->get()
             ->keyBy('fingerprint');
