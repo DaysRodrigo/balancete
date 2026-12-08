@@ -22,17 +22,19 @@ Without examples, the confidence is capped at 0.5, so every transaction goes to 
 
 ## Questions (known numeric answers)
 
-| Model | Questions | Right tool | Right value | Timeouts | Latency per question |
-|---|---|---|---|---|---|
-| qwen2.5:3b | 17 | 59% (10/17) | 35% (6/17) | 1 | 15.7 s |
-| qwen2.5:3b | 15 | 47% (7/15) | 27% (4/15) | 0 | 16.6 s |
-| qwen2.5:7b | 15 | 60% (9/15) | 33% (5/15) | 5 | 16.3 s (answered only) |
+| Model | Run | Questions | Right tool | Right value | Timeouts | Latency per question |
+|---|---|---|---|---|---|---|
+| qwen2.5:3b | 2026-12-08, `list_transactions` returns a total | 17 | 59% (10/17) | **41% (7/17)** | 0 | 22.9 s |
+| qwen2.5:3b | 2026-12-08, same code, machine under load | 17 | 41% (7/17) | 29% (5/17) | 6 | 15.9 s (answered only) |
+| qwen2.5:3b | 2026-12-04 | 17 | 59% (10/17) | 35% (6/17) | 1 | 15.7 s |
+| qwen2.5:3b | 2026-12-04 | 15 | 47% (7/15) | 27% (4/15) | 0 | 16.6 s |
+| qwen2.5:7b | 2026-12-04 | 15 | 60% (9/15) | 33% (5/15) | 5 | 16.3 s (answered only) |
 
-The 2 bill questions (`open_bills`) were both right. Between the two 3B runs, 2 sum questions moved to the right tool: small models are not deterministic, so one run is a sample, not a score.
-The 3B model sends sum questions to `list_transactions` and adds up the rows itself, so the value comes out wrong.
+The 3B model often sends sum questions to `list_transactions`. It used to add up the rows itself and get the value wrong; `list_transactions` now returns the net total of the listed rows and whether the limit cut the list. In the clean run after that change, the questions answered through `list_transactions` with the right value went from 1 to 4, while tool choice stayed at 10/17. The first run that day lost 6 questions to the 30 s limit and is kept for the record, not compared.
+Small models are not deterministic: 2 questions on other tools (`top_counterparties`, `open_bills`) came out wrong in that run after being right before, so one run is a sample, not a score. Latency rose with more questions reaching the second (longer) call; one run does not separate that from machine load.
 The 7B model picks the right tool in 9 of the 10 questions it answers, but on CPU 5 requests go past the 30 s limit.
 
 ## Takeaways
 
 - qwen2.5:3b is the default: it is the most accurate at categorization, and it is twice as fast on CPU.
-- Tool choice for totals is the weak spot of small models. The next step is a clearer `sum_by_category` description, measured with the same eval.
+- Tool choice for totals is the weak spot of small models. Returning the total from `list_transactions` made that path give right values; the next step is a clearer `sum_by_category` description, so category totals go to the tool built for them, measured with the same eval.

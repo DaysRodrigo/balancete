@@ -26,7 +26,9 @@ class ListTransactions
     public function description(): string
     {
         return 'List bank transactions, most recent first, with id, date, description, amount in cents and formatted in BRL, '
-            .'direction and category. All filters are optional.';
+            .'direction and category. All filters are optional. Also returns total_cents and total_formatted, the net total '
+            .'of the listed rows (money in positive, money out negative), and truncated, true when more rows matched than '
+            .'the limit: then the total covers only the listed rows; for a category total use sum_by_category.';
     }
 
     /** @return array<string, mixed> */
@@ -83,7 +85,11 @@ class ListTransactions
 
         $limit = (int) ($args['limit'] ?? self::DEFAULT_LIMIT);
 
-        $transactions = $query->orderByDesc('occurred_on')->orderByDesc('id')->limit($limit)->get()
+        // One extra row tells whether the limit cut the list, without a second count query.
+        $rows = $query->orderByDesc('occurred_on')->orderByDesc('id')->limit($limit + 1)->get();
+        $truncated = $rows->count() > $limit;
+
+        $transactions = $rows->take($limit)
             ->map(fn (Transaction $t) => [
                 'id' => $t->id,
                 'date' => $t->occurred_on->toDateString(),
@@ -94,7 +100,15 @@ class ListTransactions
                 'category' => $t->category?->name,
             ]);
 
-        return ['count' => $transactions->count(), 'transactions' => $transactions->all()];
+        $total = $transactions->sum(fn (array $t) => $t['direction'] === 'out' ? -$t['amount_cents'] : $t['amount_cents']);
+
+        return [
+            'count' => $transactions->count(),
+            'total_cents' => $total,
+            'total_formatted' => Money::format($total),
+            'truncated' => $truncated,
+            'transactions' => $transactions->values()->all(),
+        ];
     }
 
     private function amountRule(): Closure

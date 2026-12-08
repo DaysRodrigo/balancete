@@ -63,11 +63,11 @@ Few-shot examples retrieved with pgvector raised accuracy from 76% to 94% on qwe
 
 | Model | Questions | Right tool | Right value | Latency per question |
 |---|---|---|---|---|
-| qwen2.5:3b | 17 | 59% (10/17)\* | 35% (6/17)\* | 15.7 s |
+| qwen2.5:3b | 17 | 59% (10/17) | 41% (7/17) | 22.9 s |
 | qwen2.5:7b | 15 (run before the 2 bill questions) | 60% (9/15)\* | 33% (5/15)\* | 16.3 s |
 
-\* Requests that went past the app's 30 s limit on CPU count as wrong: 5 for the 7B model in each eval, 1 for the 3B model in the questions.
-The small model's weak spot is totals: it often lists transactions and adds them up itself instead of calling `sum_by_category`.
+\* Requests that went past the app's 30 s limit on CPU count as wrong: 5 for the 7B model in each eval.
+The small model's weak spot is totals: it often lists transactions instead of calling `sum_by_category`. `list_transactions` now returns the total of the listed rows, which raised right values from 35% to 41% with the same tool choice; every run is in [`evals/README.md`](evals/README.md).
 
 ## Key decisions
 

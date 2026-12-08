@@ -2,7 +2,7 @@
 # Smoke test for the fixes from the final review (card #21): fake dataset ids, masker,
 # query logs, Docker image, seed-history totals, rules on existing rows, transaction detail.
 # Run from the repo root on the host: bash tests/smoke/21-review-fixes.sh
-# Runs against the real dev stack. What writes to the database runs inside a transaction
+# Runs against the real dev stack (one chat question uses Ollama, ~30 s). What writes to the database runs inside a transaction
 # that is rolled back; seed-history is idempotent. Visual checks stay with the user (end).
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -137,6 +137,43 @@ check "uncategorized becomes" "$src_none" "rule"
 check "user label stays" "$src_user" "user"
 check "transaction -> import -> account (detail Conta)" "$account" "Smoke"
 check "smoke rule left in the database after rollback" "$leftover" "0"
+
+echo
+echo "== list_transactions total over the real MCP server (no LLM)"
+
+mcp_call() {
+    printf '%s\n' \
+        '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"1"}}}' \
+        '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+        "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"list_transactions\",\"arguments\":$1}}" \
+        | timeout 60 docker compose exec -T app php artisan mcp:start balancete 2>/dev/null | tr -d '\r' \
+        | app_php -r '$r = json_decode(trim(array_slice(file("php://stdin"), -1)[0]), true); $t = json_decode($r["result"]["content"][0]["text"], true);
+            echo $t["count"], " ", $t["total_cents"], " ", var_export($t["truncated"], true), " ", str_replace(" ", "_", $t["total_formatted"]);'
+}
+read -r all_count all_total all_cut all_fmt <<<"$(mcp_call '{"counterparty":"vivo fibra","limit":50}')"
+read -r sql_count sql_total <<<"$(docker compose exec -T postgres psql -U balancete -d balancete -tAc \
+    "select count(*), coalesce(sum(case when direction = 'out' then -amount_cents else amount_cents end), 0) from transactions where description_normalized like '%vivo fibra%'" | tr -d '\r' | tr '|' ' ')"
+check "vivo fibra: rows listed = rows in Postgres" "$all_count" "$sql_count"
+check "vivo fibra: total_cents = net sum in Postgres" "$all_total" "$sql_total"
+check "vivo fibra: total_formatted" "$all_fmt" "$(app_php <<<"<?php require 'vendor/autoload.php'; echo str_replace(' ', '_', App\Support\Money::format($sql_total));")"
+check "vivo fibra, limit 50: truncated" "$all_cut" "false"
+read -r one_count _ one_cut _ <<<"$(mcp_call '{"counterparty":"vivo fibra","limit":1}')"
+check "vivo fibra, limit 1: count / truncated" "$one_count / $one_cut" "1 / true"
+
+echo
+echo "== Chat with the real model uses the list_transactions total (informational: the model varies)"
+
+info() { printf '[INFO] %-56s got: %-30s note: %s\n' "$1" "$2" "$3"; }
+chat=$(docker compose exec -T app php artisan balancete:ask "Quanto paguei para a Vivo Fibra?" 2>&1 | tr -d '\r')
+echo "    answer: $(sed -n 's/^Answer: //p' <<<"$chat" | head -1 | cut -c1-120)"
+args=$(sed -n 's/^  - list_transactions \(.*\) -> ok$/\1/p' <<<"$chat" | head -1)
+if [ -n "$args" ]; then
+    # The total for the exact filters the model chose, recomputed without the LLM.
+    tool_total=$(app_php <<<"<?php $BOOT echo ltrim((new App\Tools\ListTransactions)->handle(json_decode('$args', true))['total_formatted'], '-');")
+    info "answer carries the tool total for the model's filters" "$(grep -qF "$tool_total" <<<"$chat" && echo yes || echo no)" "tool total $tool_total, filters $args"
+else
+    info "model called list_transactions" "no" "tools: $(sed -n 's/^  - //p' <<<"$chat" | paste -sd' ')"
+fi
 
 echo
 echo "== Panel"

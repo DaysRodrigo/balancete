@@ -111,3 +111,40 @@ it('cuts descriptions to 80 characters and hides the ones that read like instruc
         ->and($descriptions[$latest[1]->id])->toStartWith('PIX ENVIADO [CPF] FORNECEDOR')
         ->and(mb_strlen($descriptions[$latest[1]->id]))->toBe(80);
 });
+
+it('returns the signed total of the listed rows, in cents and BRL', function () {
+    $result = listTransactions(['counterparty' => 'vivo fibra', 'limit' => 50]);
+    $expected = collect(historyRows())->where('descricao', 'DEBITO AUTOMATICO VIVO FIBRA')->sum('cents');
+
+    expect($expected)->toBeLessThan(0)
+        ->and($result['total_cents'])->toBe($expected)
+        ->and($result['total_formatted'])->toBe(Money::format($expected))
+        ->and($result['truncated'])->toBeFalse();
+});
+
+it('nets money in and out in the total', function () {
+    $result = listTransactions(['from' => '2026-07-01', 'to' => '2026-07-31', 'limit' => 50]);
+    $july = collect(historyRows())->filter(fn ($r) => str_starts_with($r['date'], '2026-07'));
+
+    expect($july->where('cents', '>', 0))->not->toBeEmpty()
+        ->and($july->where('cents', '<', 0))->not->toBeEmpty()
+        ->and($result['count'])->toBe($july->count())
+        ->and($result['total_cents'])->toBe($july->sum('cents'));
+});
+
+it('says when the limit cut the list, and the total covers only the listed rows', function () {
+    $cut = listTransactions(['limit' => 5]);
+    $exact = listTransactions(['counterparty' => 'vivo fibra', 'limit' => collect(historyRows())->where('descricao', 'DEBITO AUTOMATICO VIVO FIBRA')->count()]);
+
+    expect($cut['truncated'])->toBeTrue()
+        ->and($cut['count'])->toBe(5)
+        ->and($cut['total_cents'])->toBe(collect($cut['transactions'])->sum(fn ($t) => $t['direction'] === 'out' ? -$t['amount_cents'] : $t['amount_cents']))
+        ->and($exact['truncated'])->toBeFalse();
+});
+
+it('tells the model the total is of the listed rows only', function () {
+    expect((new ListTransactions)->description())
+        ->toContain('total')
+        ->toContain('truncated')
+        ->toContain('sum_by_category');
+});
